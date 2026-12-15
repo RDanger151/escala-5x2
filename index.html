@@ -87,7 +87,7 @@ label.f input,label.f select{width:100%;color:var(--ink)}
 #inst{font-size:14px;min-height:36px;padding:4px 12px;border-radius:99px;background:#fff;color:#0b1f4b;font-weight:600}
 #sync{font-size:14px;min-height:36px;padding:4px 12px;border-radius:99px}#sync.bad{border-color:#ff5c94;color:#ffb3cb}#sync.on{color:#c9d6ff}
 #novo{background:var(--accs);color:var(--ink);padding:12px 0}#novo .w{display:flex;gap:12px;align-items:center;flex-wrap:wrap}#novo span{flex:1;font-weight:500}
-.lg{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.lg:last-child{border:0}.lg time{color:var(--mut);white-space:nowrap;font-size:14px}
+.lg{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.lg:last-child{border:0}.lg time{color:var(--mut);white-space:nowrap;font-size:14px;flex:none}
 .passos{padding-left:20px;font-size:15px;margin:12px 0}.passos li{margin-bottom:6px}#cfgD label.f{margin-bottom:10px}#cMsg{color:var(--acc);font-size:14px}
 textarea{width:100%;height:160px;font:13px monospace;background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:10px;margin-bottom:14px}
 .bk{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:14px 0 28px}
@@ -187,7 +187,7 @@ th:first-child,td:first-child{text-align:left}
   <label class="f">Código de acesso<input type="text" id="cCod" autocomplete="off"></label>
   <label class="f">Seu nome (aparece para a outra pessoa)<input type="text" id="cNome" autocomplete="name"></label>
   <p id="cMsg" role="alert"></p>
-  <div class="row" style="justify-content:flex-end"><button id="cFechar" hidden>Cancelar</button><button class="pri" id="cSalvar">Conectar</button></div>
+  <div class="row" style="justify-content:flex-end"><button id="demoB">Ver demonstração</button><button id="cFechar" hidden>Cancelar</button><button class="pri" id="cSalvar">Conectar</button></div>
 </dialog>
 <script type="text/plain" id="gs">// Escala 5x2: API da planilha. Cole este código em Extensões > Apps Script.
 // 1) Rode a função "configurar" uma vez (autorize) e anote o código de acesso que aparece no registro.
@@ -493,7 +493,7 @@ $("csv").onclick=()=>{
 const lerJ=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const gravaJ=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const K={cfg:"escala5x2:cfg",cache:"escala5x2:cache",fila:"escala5x2:fila",visto:"escala5x2:visto"};
-let cfg=lerJ(K.cfg),fila=lerJ(K.fila)||[],versao=0,enviando=false,tEnvio=null;
+let demo=false,demoLog=[],cfg=lerJ(K.cfg),fila=lerJ(K.fila)||[],versao=0,enviando=false,tEnvio=null;
 function estado(t,c){const b=$("sync");b.textContent=t;b.className=c||""}
 function descrever(col,id,v){
   if(col==="escalas"){const[e,s,f]=id.split("_");return "Escala de "+((func[f]||{}).nome||"funcionário")+" ("+(EMP[e]||e)+"), semana de "+br(new Date(s+"T12:00:00"))}
@@ -504,6 +504,7 @@ async function api(p){const u=cfg.url+(cfg.url.includes("?")?"&":"?")+new URLSea
 async function enviarApi(b){const j=await(await fetch(cfg.url,{method:"POST",body:JSON.stringify({codigo:cfg.codigo,quem:cfg.nome,...b})})).json();if(j.erro)throw new Error(j.erro);return j}
 const guardarCache=()=>gravaJ(K.cache,{func,turnos,escalas:esc,versao});
 function enfileirar(col,id,v,desc){
+  if(demo){demoLog.unshift({quando:new Date(),quem:"Você",oque:desc});return}
   fila=fila.filter(o=>!(o.col===col&&o.id===id));fila.push({col,id,v:v??null,desc});gravaJ(K.fila,fila);guardarCache();
   estado("Salvando…","on");clearTimeout(tEnvio);tEnvio=setTimeout(enviar,800);
 }
@@ -529,7 +530,7 @@ function avisoOutro(u){
 }
 $("novoOk").onclick=()=>{$("novo").hidden=true};
 async function verificar(inicio){
-  if(!cfg||enviando)return;
+  if(demo||!cfg||enviando)return;
   try{const r=await api({acao:"versao"}),visto=lerJ(K.visto)||0;
     if(inicio||(r.versao!==versao&&!fila.length))await baixarTudo();
     const u=r.ultimo;if(u&&u.versao>visto&&u.quem&&u.quem!==cfg.nome)avisoOutro(u);
@@ -537,28 +538,30 @@ async function verificar(inicio){
   catch(e){estado(e.message==="codigo"?"Código de acesso inválido":"Sem internet","bad")}
 }
 async function verLog(){
-  if(!cfg)return;const L=$("log");
+  const L=$("log");if(demo){mostrarLog(demoLog);return}if(!cfg)return;
   try{const r=await api({acao:"log"});L.textContent="";
     if(!r.log.length)L.append(el("p","Nenhuma alteração registrada ainda.","mut"));
-    r.log.forEach(x=>{const d=el("div",null,"lg"),q=new Date(x.quando),t=el("time",q.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" "+q.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}));
-      d.append(t,el("span",(x.quem?x.quem+": ":"")+x.oque));L.append(d)})}
+    mostrarLog(r.log)}
   catch(e){L.textContent="";L.append(el("p","Não consegui carregar as alterações agora.","mut"))}
 }
+function mostrarLog(log){const L=$("log");L.textContent="";if(!log.length)L.append(el("p","Nenhuma alteração registrada ainda.","mut"));
+    log.forEach(x=>{const d=el("div",null,"lg"),q=new Date(x.quando),t=el("time",q.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" "+q.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}));
+      d.append(t,el("span",(x.quem?x.quem+": ":"")+x.oque));L.append(d)})}
 function exportar(){baixar("escala5x2_copia_"+iso(new Date())+".json",JSON.stringify({app:"escala5x2",salvoEm:new Date().toISOString(),func,turnos,escalas:esc},null,1),"application/json");aviso("Cópia salva nos Downloads")}
 $("exp").onclick=exportar;
 $("sync").onclick=()=>{estado("Verificando…","on");verificar()};
 // tela de conexão
 $("gsTxt").value=$("gs").textContent.trim();
 $("copGs").onclick=async()=>{try{await navigator.clipboard.writeText($("gsTxt").value);aviso("Código copiado")}catch(e){$("gsTxt").hidden=false;$("gsTxt").select();aviso("Selecione e copie o código")}};
-function abrirCfg(){$("cUrl").value=cfg?cfg.url:"";$("cCod").value=cfg?cfg.codigo:"";$("cNome").value=cfg?cfg.nome:"";$("cMsg").textContent="";$("cFechar").hidden=!cfg;$("cfgD").showModal()}
-$("cfgD").addEventListener("cancel",e=>{if(!cfg)e.preventDefault()});
+function abrirCfg(){$("cUrl").value=cfg?cfg.url:"";$("cCod").value=cfg?cfg.codigo:"";$("cNome").value=cfg?cfg.nome:"";$("cMsg").textContent="";$("cFechar").hidden=!cfg&&!demo;$("cfgD").showModal()}
+$("cfgD").addEventListener("cancel",e=>{if(!cfg&&!demo)e.preventDefault()});
 $("cFechar").onclick=()=>$("cfgD").close();
 $("trocar").onclick=abrirCfg;
 $("cSalvar").onclick=async()=>{
   const n={url:$("cUrl").value.trim(),codigo:$("cCod").value.trim(),nome:$("cNome").value.trim()};
   if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(n.url))return $("cMsg").textContent="Cole o link do App da Web, que começa com https://script.google.com/";
   if(!n.codigo||!n.nome)return $("cMsg").textContent="Preencha o código de acesso e o seu nome.";
-  $("cMsg").textContent="Testando a conexão…";const velho=cfg;cfg=n;
+  $("cMsg").textContent="Testando a conexão…";const velho=cfg;cfg=n;if(demo){demo=false;func={};turnos={};esc={}}
   try{await api({acao:"versao"});gravaJ(K.cfg,cfg);$("cfgD").close();infoCon();estado("Carregando…","on");await verificar(true)}
   catch(e){cfg=velho;$("cMsg").textContent=e.message==="codigo"?"O código de acesso não confere.":"Não consegui falar com a planilha. Confira o link e se a implantação está para \"Qualquer pessoa\"."}
 };
@@ -566,10 +569,34 @@ function infoCon(){$("conInfo").textContent=cfg?"Conectado como "+cfg.nome+". Ca
 // abre com a última cópia local enquanto busca a planilha
 const c0=lerJ(K.cache);if(c0){func=c0.func||{};turnos=c0.turnos||{};esc=c0.escalas||{};versao=c0.versao||0;fila.forEach(o=>{if(o.v==null)delete mapa[o.col]()[o.id];else mapa[o.col]()[o.id]=o.v});tudo()}
 infoCon();
-if(cfg){estado("Conectando…","on");verificar(true)}else{estado("Sem planilha","bad");abrirCfg()}
+// modo demonstração: dados de exemplo só na memória, nada é salvo
+function iniciarDemo(){
+  demo=true;esc={};$("cfgD").open&&$("cfgD").close();estado("Demonstração","on");
+  const s=iso(seg),a=iso(soma(seg,-7)),A=soma(seg,-14);
+  turnos={integral:{nome:"Integral",ini:"08:00",fim:"17:00",pausa:60},manha:{nome:"Manhã",ini:"06:00",fim:"14:20",pausa:60},tarde:{nome:"Tarde",ini:"13:00",fim:"21:20",pausa:60}};
+  func={d1:{empresa:"lev",nome:"Ana Souza",funcao:"Operadora de guindaste"},d2:{empresa:"lev",nome:"Bruno Lima",funcao:"Mecânico"},d3:{empresa:"lev",nome:"Carla Mendes",funcao:"Administrativo"},
+    d4:{empresa:"loc",nome:"Diego Alves",funcao:"Motorista"},d5:{empresa:"loc",nome:"Elisa Rocha",funcao:"Sinaleira"}};
+  const I="integral",F="folga",M="manha",T="tarde";
+  const sem=(k,d,aj)=>{esc[k]={dias:d,aj:aj||{}}};
+  [[s,a],[a,iso(A)]].forEach(([w],n)=>{
+    sem("lev_"+w+"_d1",[I,I,I,I,I,F,F],n?{}:{1:{ini:"08:00",jorn:480,pausa:60,real:"18:30",banco:true}});
+    sem("lev_"+w+"_d2",[F,M,M,M,M,M,F],n?{}:{3:{ini:"06:00",jorn:440,pausa:60,real:"15:20",banco:false}});
+    sem("lev_"+w+"_d3",[I,I,"atestado",I,I,F,F]);
+    sem("loc_"+w+"_d4",[T,T,T,T,T,F,F]);
+    sem("loc_"+w+"_d5",[I,I,I,"ferias","ferias",F,F]);
+  });
+  esc["lev_"+a+"_d1"].aj={4:{ini:"08:00",jorn:480,pausa:60,real:"16:00",banco:true}};
+  demoLog=[{quando:new Date(Date.now()-36e5),quem:"Maria",oque:"Escala de Bruno Lima (LEVANTECH), semana de "+br(seg)},{quando:new Date(Date.now()-864e5),quem:"Joana",oque:"Turno Tarde"}];
+  carregou=true;cadastros(true);tudo();infoCon();
+  $("conInfo").textContent="Modo demonstração: dados de exemplo, nada é salvo. Para usar de verdade, toque em Trocar conexão.";
+  setTimeout(()=>avisoOutro({quem:"Maria",desc:"Escala de Bruno Lima (LEVANTECH), semana de "+br(seg),quando:new Date()}),4000);
+}
+$("demoB").onclick=iniciarDemo;
+if(window.DEMO||location.hash==="#demo"||new URLSearchParams(location.search).has("demo"))iniciarDemo();
+else if(cfg){estado("Conectando…","on");verificar(true)}else{estado("Sem planilha","bad");abrirCfg()}
 setInterval(()=>{if(!document.hidden)verificar()},20000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)verificar()});
-window.addEventListener("storage",e=>{if(e.key===K.cache){const c=lerJ(K.cache);if(c){func=c.func;turnos=c.turnos;esc=c.escalas;tudo()}}});
+window.addEventListener("storage",e=>{if(!demo&&e.key===K.cache){const c=lerJ(K.cache);if(c){func=c.func;turnos=c.turnos;esc=c.escalas;tudo()}}});
 let pedido=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();pedido=e;$("inst").hidden=false});
 window.addEventListener("appinstalled",()=>{$("inst").hidden=true;aviso("App instalado")});

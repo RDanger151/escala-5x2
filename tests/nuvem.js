@@ -1,0 +1,183 @@
+// Testes da parte em nuvem com um Supabase de mentira (nenhum dado sai da máquina)
+const fs = require("fs"), path = require("path");
+const { t, igual, verdade, nova, APP } = require("./testes");
+
+function falsoSupabase() {
+  const DB = { registros: [], alteracoes: [], membros: [{ email: "ana@x.com", nome: "Ana" }, { email: Buffer.from("bXltc2Fp", "base64").toString().split("").reverse().join("") + "@x.com", nome: "Bia" }], fora: false, pedidos: 0 };
+  let aid = 0;
+  const tok = e => ({ access_token: "t." + Buffer.from(JSON.stringify({ email: e })).toString("base64") + ".s", token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: "r." + e, user: { id: "u-" + e, email: e, aud: "authenticated", role: "authenticated" } });
+  DB.rota = async route => {
+    const r = route.request(), u = new URL(r.url()), m = r.method(), p = u.pathname, h = r.headers();
+    if (DB.fora) return route.abort("internetdisconnected");
+    DB.pedidos++;
+    let body = null, st = 200;
+    const quem = () => { try { return JSON.parse(Buffer.from((h.authorization || "").split(" ")[1].split(".")[1], "base64").toString()).email } catch (e) { return null } };
+    if (m === "OPTIONS") return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" } });
+    if (p.endsWith("/auth/v1/token")) {
+      const b = JSON.parse(r.postData() || "{}");
+      if (b.refresh_token) body = tok(b.refresh_token.slice(2));
+      else if (b.password !== "senha123") { st = 400; body = { error: "invalid_grant", error_description: "Invalid login credentials", msg: "Invalid login credentials" } }
+      else body = tok(b.email);
+    } else if (p.endsWith("/auth/v1/user")) body = tok(quem()).user;
+    else if (p.endsWith("/auth/v1/logout")) st = 204;
+    else if (p.includes("/rest/v1/")) {
+      const tab = p.split("/").pop();
+      if (!quem()) { st = 401; body = { message: "JWT expired" } }
+      else if (tab === "membros") {
+        const e = (u.searchParams.get("email") || "").replace("ilike.", "").toLowerCase(), row = DB.membros.find(x => x.email === e);
+        body = (h.accept || "").includes("object") ? row || null : (row ? [row] : []);
+      } else if (tab === "registros") {
+        if (m === "GET") body = DB.registros.map(x => ({ col: x.col, id: x.id, dados: x.dados }));
+        else if (m === "POST") { JSON.parse(r.postData()).forEach(x => { const i = DB.registros.findIndex(y => y.col === x.col && y.id === x.id); if (i >= 0) DB.registros[i] = x; else DB.registros.push(x) }); st = 201 }
+        else if (m === "DELETE") { const c = u.searchParams.get("col").slice(3), id = u.searchParams.get("id").slice(3); DB.registros = DB.registros.filter(y => !(y.col === c && y.id === id)); st = 204 }
+      } else if (tab === "alteracoes") {
+        if (m === "GET") body = [...DB.alteracoes].reverse().slice(0, +(u.searchParams.get("limit") || 40));
+        else { const x = JSON.parse(r.postData()); DB.alteracoes.push({ id: ++aid, quando: new Date().toISOString(), quem: x.quem, o_que: x.o_que }); st = 201 }
+      }
+    }
+    await route.fulfill({ status: st, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: body == null ? "" : JSON.stringify(body) });
+  };
+  return DB;
+}
+
+const reg = (DB, col) => DB.registros.filter(x => x.col === col);
+const espera = async (fn, ms = 6000) => { const f = Date.now() + ms; while (Date.now() < f) { if (await fn()) return true; await new Promise(r => setTimeout(r, 100)); } return false; };
+
+async function rodar(browser) {
+  console.log("\nNuvem (Supabase de teste)");
+  const DB = falsoSupabase();
+  const ctxOpts = { viewport: { width: 400, height: 860 }, route: DB.rota, semRelogio: true };
+  const abrir = async () => {
+    const p = await nova(browser, APP, ctxOpts);
+    await p.context().route(/script\.google\.com/, route => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify(new URL(route.request().url()).searchParams.get("codigo") === "certo" ? { func: { s1: { empresa: "loc", nome: "Sérgio", funcao: "Motorista" } }, turnos: { s2: { nome: "Plantão", ini: "07:00", fim: "19:00", pausa: 60 } }, escalas: {} } : { erro: "código" }) }));
+    return p;
+  };
+  const entrar = async (p, email, senha, url = "https://abc.supabase.co") => {
+    if (!(await p.evaluate(() => document.getElementById("cfgD").open))) { await p.click("[data-aba=cad]"); await p.click("#trocar"); }
+    await p.evaluate(() => document.getElementById("cProj").open = true);
+    await p.fill("#cUrl", url); await p.fill("#cKey", "sb_publishable_teste_0000000000000000"); await p.fill("#cEmail", email); await p.fill("#cSenha", senha);
+    await p.click("#cSalvar"); await p.waitForTimeout(700);
+  };
+  const B_EMAIL = DB.membros[1].email;
+
+  const A = await abrir();
+  await t("sem conta, pede para entrar", async () => { verdade(await A.evaluate(() => document.getElementById("cfgD").open)); igual(await A.textContent("#sync"), "Entrar"); });
+  await t("endereço do projeto inválido", async () => { await entrar(A, "ana@x.com", "senha123", "https://exemplo.com"); verdade((await A.textContent("#cMsg")).includes(".supabase.co")); });
+  await t("senha errada", async () => { await entrar(A, "ana@x.com", "errada"); igual(await A.textContent("#cMsg"), "E-mail ou senha incorretos."); });
+  await t("e-mail que não está liberado", async () => { await entrar(A, "intruso@x.com", "senha123"); verdade((await A.textContent("#cMsg")).includes("não está liberado no app"), await A.textContent("#cMsg")); });
+  await t("entra com e-mail e senha certos", async () => {
+    await entrar(A, "ana@x.com", "senha123");
+    verdade(!(await A.evaluate(() => document.getElementById("cfgD").open)), "o login devia fechar");
+    verdade((await A.textContent("#conInfo")).includes("Ana (ana@x.com)"));
+    verdade(await espera(async () => (await A.textContent("#sync")) === "Sincronizado"), await A.textContent("#sync"));
+  });
+  await t("detalhe exclusivo não aparece para outra pessoa", async () => {
+    igual(await A.isVisible("#fxB"), false); igual(await A.evaluate(() => document.body.classList.contains("fx")), false);
+  });
+  await t("cadastrar e montar a semana grava no Supabase", async () => {
+    await A.click("[data-aba=cad]"); await A.click("#addT"); await A.click("#addF"); await A.click("[data-aba=semana]"); await A.click("#padrao");
+    verdade(await espera(() => reg(DB, "escalas").length === 1 && reg(DB, "func").length === 1 && reg(DB, "turnos").length === 1), JSON.stringify(DB.registros.map(x => x.col)));
+    verdade(await espera(async () => (await A.textContent("#sync")) === "Sincronizado"));
+    igual(reg(DB, "escalas")[0].por, "Ana");
+    verdade(DB.alteracoes.length >= 1);
+  });
+
+  const B = await abrir();
+  await t("segunda pessoa entra e vê os mesmos dados", async () => {
+    await entrar(B, B_EMAIL, "senha123");
+    verdade(await espera(async () => (await B.locator(".p").count()) === 1));
+    igual(await B.locator(".p .hr b").first().textContent(), await A.locator(".p .hr b").first().textContent());
+  });
+  await t("fundo exclusivo aparece só para ela e o botão liga/desliga", async () => {
+    verdade(await B.evaluate(() => document.body.classList.contains("fx")));
+    igual(await B.textContent("#fxB"), "Tirar gatinhos");
+    await B.click("#fxB");
+    verdade(!(await B.evaluate(() => document.body.classList.contains("fx"))));
+    await B.reload(); await B.waitForTimeout(700);
+    verdade(!(await B.evaluate(() => document.body.classList.contains("fx"))), "devia lembrar que desligou");
+    igual(await B.textContent("#fxB"), "Mostrar gatinhos");
+    await B.click("#fxB");
+    verdade(await B.evaluate(() => document.body.classList.contains("fx")));
+  });
+  await t("alteração de uma avisa a outra (\"Bia alterou\")", async () => {
+    await B.locator(".d").nth(2).click(); await B.click('#dOpc button:has-text("Folga")');
+    verdade(await espera(() => DB.alteracoes.some(a => a.quem === "Bia")));
+    await A.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    verdade(await espera(() => A.isVisible("#novo")));
+    verdade((await A.textContent("#novoTxt")).startsWith("Bia alterou · Escala de "));
+    verdade(await espera(async () => (await A.locator(".p .d").nth(2).getAttribute("class")).includes("folga")), "A devia ver a folga");
+    await A.click("#novoOk");
+  });
+  await t("histórico de alterações mostra quem mudou", async () => {
+    await A.click("[data-aba=hist]");
+    verdade(await espera(async () => (await A.textContent("#log")).includes("Bia: Escala de")));
+    await A.click("[data-aba=semana]");
+  });
+  await t("sem internet: guarda a alteração e envia quando volta", async () => {
+    DB.fora = true;
+    const antes = DB.alteracoes.length;
+    await A.locator(".d").nth(3).click(); await A.fill("#aReal", "18:00"); await A.click("#aSalvar");
+    verdade(await espera(async () => (await A.textContent("#sync")).startsWith("Sem internet")), await A.textContent("#sync"));
+    igual(await A.evaluate(() => JSON.parse(localStorage.getItem("escala5x2:fila2")).length), 1);
+    await A.reload(); await A.waitForTimeout(800);
+    igual(await A.locator(".p .d").nth(3).locator(".ex").textContent(), "+1h bh", "a alteração fica na tela mesmo sem internet");
+    DB.fora = false;
+    await A.click("#sync");
+    verdade(await espera(() => DB.alteracoes.length > antes));
+    verdade(await espera(async () => (await A.textContent("#sync")) === "Sincronizado"), await A.textContent("#sync"));
+    igual(await A.evaluate(() => JSON.parse(localStorage.getItem("escala5x2:fila2")).length), 0);
+    const e = reg(DB, "escalas")[0].dados; igual(e.aj[3].real, "18:00"); igual(e.dias[2], "folga", "não pode perder a folga que a Bia marcou");
+  });
+  await t("remover turno apaga no Supabase", async () => {
+    await A.click("[data-aba=cad]"); await A.click("#addT");
+    verdade(await espera(() => reg(DB, "turnos").length === 2));
+    const rm = A.locator("#turnos .item").nth(1).locator("button:has-text('Remover')"); await rm.click();
+    await A.locator("#turnos .item").nth(1).locator("button:has-text('Confirmar remoção')").click();
+    verdade(await espera(() => reg(DB, "turnos").length === 1));
+    await A.click("[data-aba=semana]");
+  });
+  await t("importar cópia de segurança", async () => {
+    await A.click("[data-aba=cad]");
+    await A.setInputFiles("#impArq", { name: "c.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ app: "escala5x2", func: { i1: { empresa: "lev", nome: "Importada" } }, turnos: {}, escalas: { "lev_2026-12-14_i1": { dias: ["", "", "", "", "", "", ""] } } })) });
+    verdade(await espera(async () => (await A.textContent("#impMsg")) === "Pronto: 2 registros importados."), await A.textContent("#impMsg"));
+    verdade(DB.registros.some(x => x.id === "i1"));
+  });
+  await t("arquivo que não é cópia de segurança é recusado", async () => {
+    await A.setInputFiles("#impArq", { name: "x.json", mimeType: "application/json", buffer: Buffer.from('{"a":1}') });
+    verdade(await espera(async () => (await A.textContent("#impMsg")).includes("não é uma cópia de segurança")));
+  });
+  await t("importar da planilha antiga", async () => {
+    await A.fill("#impUrl", "https://script.google.com/macros/s/abc/exec"); await A.fill("#impCod", "errado"); await A.click("#impPlan");
+    verdade(await espera(async () => (await A.textContent("#impMsg")).includes("Não consegui ler")));
+    await A.fill("#impCod", "certo"); await A.click("#impPlan");
+    verdade(await espera(async () => (await A.textContent("#impMsg")) === "Pronto: 2 registros importados."), await A.textContent("#impMsg"));
+    verdade(DB.registros.some(x => x.id === "s1") && DB.registros.some(x => x.id === "s2"));
+  });
+  await t("continua logada depois de fechar e abrir", async () => {
+    await A.reload(); await A.waitForTimeout(900);
+    verdade(!(await A.evaluate(() => document.getElementById("cfgD").open)));
+    verdade(await espera(async () => (await A.textContent("#sync")) === "Sincronizado"));
+  });
+  await t("sair apaga os dados guardados no aparelho", async () => {
+    await A.click("[data-aba=cad]"); await A.click("#trocar");
+    verdade(await espera(() => A.evaluate(() => document.getElementById("cfgD").open)), "devia voltar para a tela de entrar");
+    igual(await A.evaluate(() => localStorage.getItem("escala5x2:cache2")), null);
+    igual(await A.locator(".p").count(), 0);
+  });
+  await t("nenhum erro nas páginas", async () => { igual(A.erros, []); igual(B.erros, []); });
+  await A.context().close(); await B.context().close();
+
+  console.log("\nArquivos");
+  const raiz = path.resolve(__dirname, "..");
+  await t("o nome do detalhe exclusivo não aparece escrito em nenhum arquivo", async () => {
+    const ver = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.name.startsWith(".git") && e.name !== ".github" || ["node_modules", "target", "app"].includes(e.name) ? [] : e.isDirectory() ? ver(path.join(d, e.name)) : [path.join(d, e.name)]);
+    const achou = ver(raiz).filter(f => !/\.(png|ico|icns|jpg)$/.test(f) && /iasm[yi]m/i.test(fs.readFileSync(f, "utf8")));
+    igual(achou.map(f => path.relative(raiz, f)), []);
+  });
+  await t("versão do cache do app trocada (sw.js) e arquivos do app listados", async () => {
+    const sw = fs.readFileSync(path.join(raiz, "sw.js"), "utf8");
+    for (const f of ["index.html", "manifest.webmanifest", "vendor/supabase.js"]) verdade(sw.includes(f) || sw.includes("./" + f), "sw.js sem " + f);
+  });
+}
+module.exports = { rodar };

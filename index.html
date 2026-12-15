@@ -420,13 +420,14 @@ function historico(){
   });
 }
 
-const lerDur=v=>{const m=/^(\d{1,2})(?:[:h]([0-5]\d)?)?$/.exec(v.trim());return m?+m[1]*60+(+m[2]||0):0};
-const lerAj=()=>({ini:$("aIni").value,jorn:lerDur($("aJorn").value),pausa:+$("aPausa").value||0,real:$("aReal").value,banco:$("aDest").value==="banco"});
+const lerDur=v=>{const m=/^(\d{1,2})(?:[:h]([0-5]\d)?)?$/.exec(String(v).trim());const n=m?+m[1]*60+(+m[2]||0):0;return n>0&&n<=1080?n:0};
+const lerAj=()=>({ini:$("aIni").value,jorn:lerDur($("aJorn").value),pausa:Math.min(600,Math.max(0,+$("aPausa").value||0)),real:$("aReal").value,banco:$("aDest").value==="banco"});
 function previa(){
   const a=lerAj();if(!a.ini||!a.jorn){$("aRes").textContent="Informe a entrada e a jornada prevista (ex.: 8:24).";$("aAviso").textContent="";return}
   $("aAviso").textContent=a.jorn<alvo.turno?"A jornada está menor que a do turno ("+hm(alvo.turno)+"). Se a pessoa saiu mais cedo, deixe a jornada em "+hm(alvo.turno)+" e preencha a Saída real.":"";
   const v={ini:a.ini,fim:a.real||saida(a.ini,a.jorn,a.pausa),pausa:a.pausa},x=Math.max(0,dur(v)-a.jorn),falta=Math.max(0,a.jorn-dur(v));
   const R=$("aRes"),lin=(k,v,f)=>{const d=el("div",null,f?"f":"");d.append(el("span",k),el("b",v));R.append(d)};R.textContent="";
+  if(a.real&&dur(v)>960){$("aAviso").textContent="Confira a saída real: do jeito que está daria "+hm(dur(v))+" de trabalho.";}
   lin("Saída prevista",saida(a.ini,a.jorn,a.pausa));lin("Saída real",a.real||"igual à prevista");lin("Horas trabalhadas",hm(dur(v)));
   lin(x?(a.banco?"Crédito no banco":"Hora extra"):falta?(a.banco?"Débito no banco":"Faltaram"):"Diferença",x?"+"+hm(x):falta?"−"+hm(falta):"nenhuma",1);
 }
@@ -453,7 +454,7 @@ function gravarAj(v){
   salvar("escalas",alvo.k,{...e,aj});$("dia").close();
 }
 ["aIni","aJorn","aPausa","aReal","aDest"].forEach(x=>$(x).oninput=previa);
-$("aSalvar").onclick=()=>{const a=lerAj();if(!a.ini||!a.jorn)return previa();gravarAj(a)};
+$("aSalvar").onclick=()=>{const a=lerAj();if(!a.ini||!a.jorn||(a.real&&dur({ini:a.ini,fim:a.real,pausa:a.pausa})>960))return previa();gravarAj(a)};
 $("aTurno").onclick=()=>gravarAj(null);
 $("dFechar").onclick=()=>$("dia").close();
 
@@ -476,7 +477,7 @@ function cadastros(forcar){
   Object.entries(turnos).forEach(([id,t])=>{const d=el("div",null,"item");
     const up=(c,v)=>{congelar(id);salvar("turnos",id,{...turnos[id],[c]:v})};
     d.append(campo("Nome",t.nome,"text","tn"+id,v=>up("nome",v)),campo("Início",t.ini,"time","ti"+id,v=>up("ini",v),"s"),
-      campo("Fim",t.fim,"time","tf"+id,v=>up("fim",v),"s"),campo("Intervalo (min)",t.pausa,"number","tp"+id,v=>up("pausa",+v||0),"s"),
+      campo("Fim",t.fim,"time","tf"+id,v=>up("fim",v),"s"),campo("Intervalo (min)",t.pausa,"number","tp"+id,v=>up("pausa",Math.min(600,Math.max(0,+v||0))),"s"),
       el("span",hm(dur(t)),"dur"),excluir("turnos",id));T.append(d)});
 }
 const mapa={func:()=>func,turnos:()=>turnos,escalas:()=>esc};
@@ -517,19 +518,22 @@ $("copiar").onclick=()=>{
   let n=0;ativos().forEach(([id])=>{const a=dias(id,soma(seg,-7)),d=dias(id),nd=d.map((c,i)=>c||(["ferias","atestado","falta"].includes(a[i])?"":a[i]));if(nd.join()!==d.join()){n++;salvar("escalas",key(id),{...esc[key(id)],dias:nd})}});
   aviso(n?"Copiado para os dias vazios":"Nada para copiar");
 };
+function textoZap(){return "*ESCALA "+EMP[emp]+"*\n"+br(seg)+" a "+br(soma(seg,6))+"\n\n"+lista().map(([id,f])=>"*"+f.nome+"*\n"+dias(id).map((c,i)=>{const t=efetivo(id,seg,i);return DIAS[i]+" "+br(soma(seg,i))+": "+(t?t.ini+" às "+t.fim+(t.extra?" (extra "+hm(t.extra)+")":"")+(t.banco?" (banco: "+saldoTxt(t.banco)+")":""):nomeCod(c)||"a definir")}).join("\n")).join("\n\n")}
+function textoCSV(){
+  const q=s=>'"'+String(s).replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"';
+  const linhas=[["Funcionário","Função",...DIAS.map((n,i)=>n+" "+br(soma(seg,i))),"Horas","Hora extra","Banco na semana","Saldo do banco","Assinatura"],
+    ...lista().map(([id,f])=>{const a=analisar(id);return[f.nome,f.funcao||"",...dias(id).map((c,i)=>{const t=efetivo(id,seg,i);return t?t.ini+"-"+t.fim:nomeCod(c)}),hm(a.total),hm(a.extra),saldoTxt(a.banco),saldoTxt(saldo(id)),""]})];
+  return "\ufeff"+linhas.map(l=>l.map(q).join(";")).join("\r\n");
+}
 $("zap").onclick=async()=>{
-  const txt="*ESCALA "+EMP[emp]+"*\n"+br(seg)+" a "+br(soma(seg,6))+"\n\n"+lista().map(([id,f])=>"*"+f.nome+"*\n"+dias(id).map((c,i)=>{const t=efetivo(id,seg,i);return DIAS[i]+" "+br(soma(seg,i))+": "+(t?t.ini+" às "+t.fim+(t.extra?" (extra "+hm(t.extra)+")":"")+(t.banco?" (banco: "+saldoTxt(t.banco)+")":""):nomeCod(c)||"a definir")}).join("\n")).join("\n\n");
+  const txt=textoZap();
   try{await navigator.clipboard.writeText(txt);aviso("Copiado. É só colar no WhatsApp.")}
   catch(e){$("texto").hidden=false;$("texto").value=txt;$("texto").select();aviso("Selecione e copie o texto abaixo")}
 };
-tudo();
-const baixar=(nome,data,tipo)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:tipo}));a.download=nome;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
-$("csv").onclick=()=>{
-  const q=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
-  const linhas=[["Funcionário","Função",...DIAS.map((n,i)=>n+" "+br(soma(seg,i))),"Horas","Hora extra","Banco na semana","Saldo do banco","Assinatura"],
-    ...lista().map(([id,f])=>{const a=analisar(id);return[f.nome,f.funcao||"",...dias(id).map((c,i)=>{const t=efetivo(id,seg,i);return t?t.ini+"-"+t.fim:nomeCod(c)}),hm(a.total),hm(a.extra),saldoTxt(a.banco),saldoTxt(saldo(id)),""]})];
-  baixar("escala_"+emp+"_"+iso(seg)+".csv","﻿"+linhas.map(l=>l.map(q).join(";")).join("\r\n"),"text/csv");
-};
+$("csv").onclick=()=>baixar("escala_"+emp+"_"+iso(seg)+".csv",textoCSV(),"text/csv");
+// ganchos só para os testes automáticos (endereço terminado em #teste)
+if(location.hash==="#teste")window.__t={min,dur,hm,saida,efetivo,analisar,saldo,limite,antes,lerDur,saldoTxt,textoZap,textoCSV,iso,soma,key,
+  set:(o)=>{if(o.func)func=o.func;if(o.turnos)turnos=o.turnos;if(o.esc)esc=o.esc;if(o.seg)seg=new Date(o.seg+"T12:00:00");if(o.emp)emp=o.emp;tudo()},get:()=>({func,turnos,esc,seg:iso(seg),emp})};
 // sincronização com o Supabase. Cópia local para abrir rápido e não perder nada sem internet.
 const lerJ=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const gravaJ=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -702,7 +706,8 @@ async function iniciar(){
   try{eu=await quemSou();guardarCache();infoCon();ouvir();await verificar(true)}
   catch(e){const m=String((e&&e.message)||"");if(m==="naomembro"){eu=null;infoCon();abrirCfg("Este e-mail não está liberado no app.")}else estado(msgErro(e),"bad")}
 }
-if(window.DEMO||location.hash.startsWith("#demo")||new URLSearchParams(location.search).has("demo"))iniciarDemo();
+if(location.hash==="#teste"){}
+else if(window.DEMO||location.hash.startsWith("#demo")||new URLSearchParams(location.search).has("demo"))iniciarDemo();
 else iniciar();
 setInterval(()=>{if(!document.hidden){perdeu=true;verificar()}},120000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){perdeu=true;verificar()}});

@@ -1,0 +1,160 @@
+// Testes de tela usando o modo demonstração (dados de exemplo, nada é salvo)
+const { t: teste, igual, verdade, nova, APP } = require("./testes");
+
+const celula = (p, card, dia) => p.locator(".p").nth(card).locator(".d").nth(dia);
+const resumo = p => p.$$eval("#aRes div", ds => ds.map(d => d.children[0].textContent + ": " + d.children[1].textContent));
+
+async function fluxo(browser, nome, viewport, escuro) {
+  console.log("\nTela " + nome);
+  const p = await nova(browser, APP + "#demo", { viewport });
+  if (escuro) { await p.click("#tema"); }
+  const t = (n, fn) => teste(n, async () => { try { await fn(); } finally { await p.evaluate(() => { const d = document.getElementById("dia"); if (d.open) d.close(); }); } });
+
+  await t(nome + ": abre a demonstração com 3 pessoas da LEVANTECH", async () => {
+    igual(await p.locator(".p").count(), 3);
+    igual(await p.textContent("#semana"), "14/12 a 20/12");
+    igual(p.erros, []);
+  });
+  await t(nome + ": nada passa da largura da tela", async () => {
+    const r = await p.evaluate(() => ({ doc: document.documentElement.scrollWidth, w: innerWidth }));
+    verdade(r.doc <= r.w, JSON.stringify(r));
+  });
+  await t(nome + ": célula com banco mostra +1h30 bh e saldo do banco", async () => {
+    igual(await celula(p, 0, 1).locator(".ex").textContent(), "+1h30 bh");
+    verdade((await p.locator(".p").nth(0).locator(".tags").textContent()).includes("Banco +0h30"));
+  });
+  await t(nome + ": lançar saída mais tarde (banco), resumo e salvar", async () => {
+    await celula(p, 0, 0).click();
+    verdade(await p.isVisible("#dia"));
+    igual(await resumo(p), ["Saída prevista: 17:00", "Saída real: igual à prevista", "Horas trabalhadas: 8h", "Diferença: nenhuma"]);
+    await p.fill("#aReal", "18:00");
+    igual(await resumo(p), ["Saída prevista: 17:00", "Saída real: 18:00", "Horas trabalhadas: 9h", "Crédito no banco: +1h"]);
+    await p.selectOption("#aDest", "pag");
+    igual((await resumo(p))[3], "Hora extra: +1h");
+    await p.fill("#aReal", "16:30");
+    igual((await resumo(p))[3], "Faltaram: −0h30");
+    await p.selectOption("#aDest", "banco");
+    igual((await resumo(p))[3], "Débito no banco: −0h30");
+    await p.fill("#aReal", "18:00");
+    await p.click("#aSalvar");
+    verdade(!(await p.isVisible("#dia")), "o diálogo devia fechar");
+    igual(await celula(p, 0, 0).locator(".ex").textContent(), "+1h bh");
+    verdade((await p.locator(".p").nth(0).locator(".tags").textContent()).includes("Banco +1h30"));
+    igual(await p.locator(".p").nth(0).locator(".hr b").textContent(), "42h30");
+  });
+  await t(nome + ": saída real digitada errada não salva", async () => {
+    await celula(p, 0, 2).click();
+    await p.fill("#aReal", "07:00");
+    verdade((await p.textContent("#aAviso")).includes("Confira a saída real"));
+    await p.click("#aSalvar");
+    verdade(await p.isVisible("#dia"), "não devia salvar");
+    await p.click("#dFechar");
+    igual(await celula(p, 0, 2).locator(".ex").count(), 0);
+  });
+  await t(nome + ": mudar a jornada e o intervalo do dia", async () => {
+    await celula(p, 1, 2).click(); // Bruno, turno Manhã 06:00–14:20
+    await p.fill("#aJorn", "6");
+    igual((await resumo(p))[0], "Saída prevista: 13:00");
+    verdade((await p.textContent("#aAviso")).includes("menor que a do turno"));
+    await p.fill("#aJorn", "7:20"); await p.fill("#aPausa", "-30");
+    igual((await resumo(p))[0], "Saída prevista: 13:20", "intervalo negativo deve contar como 0");
+    await p.click("#dFechar");
+  });
+  await t(nome + ": campos do diálogo não se sobrepõem e cabem na tela", async () => {
+    await celula(p, 0, 3).click();
+    const r = await p.evaluate(() => {
+      const bx = ["aIni", "aJorn", "aPausa", "aReal", "aDest"].map(i => document.getElementById(i).getBoundingClientRect());
+      const d = document.getElementById("dia").getBoundingClientRect();
+      const cruza = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      let sob = []; bx.forEach((a, i) => bx.forEach((b, j) => { if (i < j && cruza(a, b)) sob.push(i + "x" + j) }));
+      return { sob, fora: bx.filter(b => b.left < d.left || b.right > d.right + 0.5).length, dw: d.width, vw: innerWidth, alto: bx.every(b => b.height >= 36) };
+    });
+    igual(r.sob, []); igual(r.fora, 0); verdade(r.dw <= r.vw, "diálogo maior que a tela"); verdade(r.alto, "campo baixo demais");
+    await p.click("#dFechar");
+  });
+  await t(nome + ": voltar ao turno desfaz o ajuste", async () => {
+    await celula(p, 0, 0).click();
+    verdade(await p.isVisible("#aTurno"));
+    await p.click("#aTurno");
+    igual(await celula(p, 0, 0).locator(".ex").count(), 0);
+    igual(await p.locator(".p").nth(0).locator(".hr b").textContent(), "41h30");
+  });
+  await t(nome + ": marcar folga num dia", async () => {
+    await celula(p, 2, 3).click();
+    await p.click('#dOpc button:has-text("Folga")');
+    verdade(!(await p.isVisible("#dia")));
+    verdade((await celula(p, 2, 3).getAttribute("class")).includes("folga"));
+    igual(await p.locator(".p").nth(2).locator(".hr b").textContent(), "24h"); // Carla: 4 dias de 8h viram 3
+  });
+  await t(nome + ": preencher semana nova e copiar a anterior", async () => {
+    await p.click("#prox");
+    igual(await p.textContent("#semana"), "21/12 a 27/12");
+    igual(await p.locator(".d.vazio").count(), 21);
+    await p.click("#padrao");
+    igual(await p.locator(".d.vazio").count(), 0);
+    igual(await p.locator(".p").nth(1).locator(".hr b").textContent(), "40h");
+    await p.click("#prox");
+    await p.click("details:has(#copiar) summary");
+    await p.click("#copiar");
+    igual(await p.locator(".d.vazio").count(), 0);
+    await p.click("#hoje");
+    igual(await p.textContent("#semana"), "14/12 a 20/12");
+  });
+  await t(nome + ": mudar o horário do turno não mexe nas semanas fechadas", async () => {
+    await p.click("[data-aba=cad]");
+    const ini = p.locator("#turnos .item").nth(0).locator("input[type=time]").nth(0);
+    await ini.fill("09:00"); await ini.dispatchEvent("change");
+    await p.click("[data-aba=semana]");
+    verdade((await celula(p, 0, 3).getAttribute("aria-label")).includes("09:00 às 17:00"));
+    await p.click("#ant");
+    verdade((await celula(p, 0, 0).getAttribute("aria-label")).includes("08:00 às 17:00"), "semana passada devia manter 08:00");
+    await p.click("#hoje");
+  });
+  await t(nome + ": histórico mostra banco e semanas", async () => {
+    await p.click("[data-aba=hist]");
+    verdade(await p.locator("#bk div").count() >= 3);
+    verdade(await p.locator("#hist article").count() >= 2);
+    await p.click("[data-aba=semana]");
+  });
+  await t(nome + ": troca de empresa", async () => {
+    const sel = await p.$("#emp"); if (!sel) return;
+    await p.selectOption("#emp", "loc");
+    igual(await p.locator(".p").count(), 2);
+    await p.selectOption("#emp", "lev");
+  });
+  await t(nome + ": continua sem nada passando da largura", async () => {
+    const r = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); verdade(r[0] <= r[1], JSON.stringify(r));
+    igual(p.erros, []);
+  });
+  if (escuro) await t(nome + ": modo escuro fica salvo depois de reabrir", async () => {
+    await p.reload(); await p.waitForTimeout(200);
+    verdade(await p.evaluate(() => document.documentElement.classList.contains("escuro")));
+    igual(await p.textContent("#tema"), "Modo claro");
+    await p.click("#tema");
+    verdade(!(await p.evaluate(() => document.documentElement.classList.contains("escuro"))));
+  });
+  await t(nome + ": textos legíveis (contraste mínimo 4,5)", async () => {
+    const ruins = await p.evaluate(() => {
+      const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
+      const lum = c => { const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4) }); return .2126 * r + .7152 * g + .0722 * b };
+      const fundo = e => { while (e) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length === 3 || c[3] > .5) return c; e = e.parentElement } return [255, 255, 255] };
+      const out = [];
+      document.querySelectorAll("body *").forEach(e => {
+        if (!e.offsetParent || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return;
+        const a = lum(rgb(getComputedStyle(e).color)), b = lum(fundo(e)), r = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+        if (r < 4.5) out.push(e.tagName + " '" + e.textContent.trim().slice(0, 20) + "' " + r.toFixed(2));
+      });
+      return out;
+    });
+    igual(ruins, []);
+  });
+  await p.context().close();
+}
+
+async function rodar(browser) {
+  await fluxo(browser, "computador claro", { width: 1280, height: 900 }, false);
+  await fluxo(browser, "celular claro", { width: 375, height: 812 }, false);
+  await fluxo(browser, "celular escuro", { width: 375, height: 812 }, true);
+  await fluxo(browser, "celular pequeno", { width: 320, height: 640 }, false);
+}
+module.exports = { rodar };

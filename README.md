@@ -31,3 +31,13 @@ App de escala semanal 5x2: quem folga em cada dia, entrada e saída, hora extra,
 Cada versão nova gera automaticamente **Escala-5x2-Instalador.exe** na página [Releases](../../releases). Não precisa de administrador. Como o instalador não tem assinatura digital paga, o Windows pode mostrar "O Windows protegeu o computador": clique em **Mais informações** e depois em **Executar assim mesmo**.
 
 Os alertas seguem a regra 5x2 (EC 141/2026) e não substituem o contador nem a convenção coletiva.
+
+## Testes automáticos
+
+A pasta `tests/` tem 109 testes que conferem os cálculos (saída prevista, hora extra, banco de horas, saldo entre semanas, limites de 44h, 42h e 40h, alertas de descanso, intervalo e folgas), o texto do WhatsApp, a planilha, as telas no celular e no computador (claro e escuro) e o login, a sincronização, o modo sem internet e a importação com um Supabase de teste. Eles rodam sozinhos no GitHub a cada mudança (aba Actions, "Testes"). Para rodar no computador:
+
+```
+npm install
+npx playwright install chromium
+npm test
+```

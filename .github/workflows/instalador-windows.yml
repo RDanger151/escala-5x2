@@ -42,10 +42,10 @@ jobs:
           path: saida/Escala-5x2-Instalador.exe
 
       - name: Publicar para download
-        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          name: Escala 5x2 ${{ github.ref_name }}
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'v1.0.0' }}
+          name: Escala 5x2 ${{ github.ref_type == 'tag' && github.ref_name || 'v1.0.0' }}
           body: |
             Baixe **Escala-5x2-Instalador.exe**, abra e siga os passos. Não precisa de administrador.
             Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo**.

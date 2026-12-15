@@ -32,3 +32,11 @@ App de escala semanal 5x2: quem folga em cada dia, entrada e saída, hora extra,
 - Para muitas empresas ou muitos usuários editando ao mesmo tempo, o próximo passo é trocar a planilha por um banco (por exemplo Supabase, que tem plano gratuito) com login por pessoa. A tela continua a mesma: só a parte de sincronização em `index.html` muda.
 
 Os alertas seguem a regra 5x2 (EC 141/2026) e não substituem o contador nem a convenção coletiva.
+
+## Instalador para Windows
+
+Cada versão nova (tag `v*`) gera automaticamente o arquivo **Escala-5x2-Instalador.exe** na página [Releases](../../releases). O instalador leva o app dentro, então funciona sem depender do link do GitHub Pages; os dados continuam na planilha Google de quem usa.
+
+- Não precisa de administrador: instala só para o usuário do Windows.
+- Como o instalador não tem assinatura digital paga, o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações** e depois em **Executar assim mesmo**.
+- Para gerar uma versão nova: altere o app, suba a versão em `src-tauri/tauri.conf.json` e crie uma tag, por exemplo `v1.0.1`.

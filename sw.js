@@ -1,5 +1,5 @@
 // Guarda o app para abrir rápido e sem internet. Os dados vêm da planilha, que não passa por aqui.
-const CACHE = "escala5x2-v6";
+const CACHE = "escala5x2-v7";
 const APP = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/favicon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP))); self.skipWaiting(); });
 self.addEventListener("activate", e => {

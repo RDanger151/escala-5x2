@@ -652,7 +652,7 @@ async function quemSou(){
   if(!data)throw new Error("naomembro");return{email:user.email,nome:data.nome};
 }
 $("cSalvar").onclick=async()=>{
-  const n={url:$("cUrl").value.trim().replace(/\/+$/,""),key:$("cKey").value.trim()},email=$("cEmail").value.trim(),senha=$("cSenha").value;
+  const n={url:$("cUrl").value.trim().replace(/^(https:\/\/[a-z0-9-]+\.supabase\.co)\/.*$/i,"$1").replace(/\/+$/,"").toLowerCase(),key:$("cKey").value.trim()},email=$("cEmail").value.trim(),senha=$("cSenha").value;
   if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(n.url))return $("cMsg").textContent="Cole o endereço do projeto, que termina em .supabase.co";
   if(n.key.length<20)return $("cMsg").textContent="Cole a chave pública (anon / publishable) do projeto.";
   if(!email||!senha)return $("cMsg").textContent="Preencha o e-mail e a senha.";

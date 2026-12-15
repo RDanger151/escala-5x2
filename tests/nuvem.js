@@ -64,6 +64,10 @@ async function rodar(browser) {
   const A = await abrir();
   await t("sem conta, pede para entrar", async () => { verdade(await A.evaluate(() => document.getElementById("cfgD").open)); igual(await A.textContent("#sync"), "Entrar"); });
   await t("endereço do projeto inválido", async () => { await entrar(A, "ana@x.com", "senha123", "https://exemplo.com"); verdade((await A.textContent("#cMsg")).includes(".supabase.co")); });
+  await t("aceita o endereço com /rest/v1/ no final", async () => {
+    await entrar(A, "ana@x.com", "errada", "https://abc.supabase.co/rest/v1/");
+    igual(await A.textContent("#cMsg"), "E-mail ou senha incorretos.");
+  });
   await t("senha errada", async () => { await entrar(A, "ana@x.com", "errada"); igual(await A.textContent("#cMsg"), "E-mail ou senha incorretos."); });
   await t("e-mail que não está liberado", async () => { await entrar(A, "intruso@x.com", "senha123"); verdade((await A.textContent("#cMsg")).includes("não está liberado no app"), await A.textContent("#cMsg")); });
   await t("entra com e-mail e senha certos", async () => {

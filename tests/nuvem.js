@@ -22,7 +22,8 @@ function falsoSupabase() {
     else if (p.endsWith("/auth/v1/logout")) st = 204;
     else if (p.includes("/rest/v1/")) {
       const tab = p.split("/").pop();
-      if (!quem()) { st = 401; body = { message: "JWT expired" } }
+      if (DB.semTabelas) { st = 404; body = { code: "PGRST205", message: "Could not find the table 'public.membros' in the schema cache" } }
+      else if (!quem()) { st = 401; body = { message: "JWT expired" } }
       else if (tab === "membros") {
         const e = (u.searchParams.get("email") || "").replace("ilike.", "").toLowerCase(), row = DB.membros.find(x => x.email === e);
         body = (h.accept || "").includes("object") ? row || null : (row ? [row] : []);
@@ -67,6 +68,10 @@ async function rodar(browser) {
   await t("aceita o endereço com /rest/v1/ no final", async () => {
     await entrar(A, "ana@x.com", "errada", "https://abc.supabase.co/rest/v1/");
     igual(await A.textContent("#cMsg"), "E-mail ou senha incorretos.");
+  });
+  await t("avisa quando as tabelas não foram criadas", async () => {
+    DB.semTabelas = true; await entrar(A, "ana@x.com", "senha123"); DB.semTabelas = false;
+    verdade((await A.textContent("#cMsg")).includes("não tem as tabelas"), await A.textContent("#cMsg"));
   });
   await t("senha errada", async () => { await entrar(A, "ana@x.com", "errada"); igual(await A.textContent("#cMsg"), "E-mail ou senha incorretos."); });
   await t("e-mail que não está liberado", async () => { await entrar(A, "intruso@x.com", "senha123"); verdade((await A.textContent("#cMsg")).includes("não está liberado no app"), await A.textContent("#cMsg")); });

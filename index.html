@@ -663,7 +663,7 @@ $("cSalvar").onclick=async()=>{
     eu=await quemSou();gravaJ(K.cfg,cfg);guardarCache();$("cfgD").close();infoCon();estado("Carregando…","on");ouvir();await verificar(true)}
   catch(e){const m=String((e&&e.message)||"");
     if(m==="naomembro"){try{await sb.auth.signOut()}catch(x){}eu=null;$("cMsg").textContent="Este e-mail entrou, mas não está liberado no app. Inclua o e-mail na tabela membros do Supabase."}
-    else $("cMsg").textContent=/invalid login|credentials/i.test(m)?"E-mail ou senha incorretos.":/email not confirmed/i.test(m)?"Confirme o e-mail antes de entrar (ou marque Auto Confirm ao criar o usuário).":"Não consegui falar com o Supabase. Confira o endereço, a chave e a internet."}
+    else $("cMsg").textContent=/invalid login|credentials/i.test(m)?"E-mail ou senha incorretos.":/email not confirmed/i.test(m)?"Confirme o e-mail antes de entrar (ou marque Auto Confirm ao criar o usuário).":/membros|PGRST20|relation|schema cache|does not exist/i.test(m)?"O Supabase não tem as tabelas do app. Rode o código SQL do passo 3 (sem erro) e tente de novo.":/api ?key|apikey|jwt|401|unauthorized/i.test(m)?"A chave pública não confere. Copie de novo a chave publishable (ou anon) do projeto.":"Não consegui falar com o Supabase. Confira o endereço, a chave e a internet."+(m?" ("+m.slice(0,120)+")":"")}
 };
 const _k=()=>{try{return atob("bXltc2Fp").split("").reverse().join("")}catch(e){return"\u0000"}};
 const fxOn=()=>(((eu&&eu.nome)||"")+" "+((eu&&eu.email)||"")).toLowerCase().includes(_k());

@@ -98,7 +98,7 @@ dialog h2{font-size:24px}
 dialog h3{font-size:17px;margin:4px 0 14px}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mut);font-weight:600}
-input::placeholder{color:var(--mut)}
+input::placeholder{color:var(--mut);opacity:.6}
 label.f input,label.f select{width:100%;color:var(--ink);background:var(--bg);border-color:transparent}
 .full{grid-column:1/-1}
 #aRes{font-weight:700;margin:16px 0 4px}#aAviso{color:var(--beantx);font-size:14px;margin:0 0 10px}
@@ -131,6 +131,7 @@ input[type=time]::-webkit-calendar-picker-indicator{background:url("data:image/s
 .dur{font-weight:700;padding:12px 4px}
 .nota{font-size:14px;margin:32px 0 20px}
 .lg{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}.lg:last-child{border:0}.lg time{color:var(--mut);white-space:nowrap;font-size:14px;flex:none}
+.cfgp{margin:14px 0}.cfgp summary{cursor:pointer;font-weight:700;margin-bottom:12px}
 .passos{padding-left:20px;font-size:15px;margin:14px 0}.passos li{margin-bottom:8px}#cfgD label.f{margin-bottom:12px}#cMsg{color:var(--beantx);font-size:14px}
 @media(max-width:560px){.top h1{flex:1 1 100%}.cob .dt,.d .dt{display:none}.hero .hd{gap:6px}#hoje{padding:8px 12px}.p{padding:16px;border-radius:24px}.dias,.cob{gap:4px}.d{min-height:84px;padding:10px 1px;border-radius:14px}.d .hi{font-size:13px}.hero{padding:20px;border-radius:24px}nav.tabs button{padding:10px 14px}}
 </style>
@@ -170,9 +171,16 @@ input[type=time]::-webkit-calendar-picker-indicator{background:url("data:image/s
     <div id="funcs"></div><button id="addF">Adicionar funcionário</button>
     <h2 class="sec">Turnos <span class="mut" style="font-size:15px;font-weight:500">valem para as duas empresas</span></h2>
     <div id="turnos"></div><button id="addT">Adicionar turno</button>
-    <h2 class="sec">Planilha</h2>
+    <h2 class="sec">Conta</h2>
     <p class="mut" id="conInfo"></p>
-    <div class="row"><button id="trocar">Trocar conexão</button><button id="exp">Salvar cópia de segurança</button></div>
+    <div class="row"><button id="trocar">Sair</button><button id="exp">Salvar cópia de segurança</button></div>
+    <h2 class="sec">Importar dados</h2>
+    <div class="item" style="display:block">
+      <p class="mut" style="margin:0 0 12px">Traga o que já foi lançado na planilha antiga ou numa cópia de segurança. Os registros iguais são atualizados.</p>
+      <div class="g2"><label class="f">Link /exec da planilha antiga<input type="url" id="impUrl" autocomplete="off"></label><label class="f">Código de acesso<input type="text" id="impCod" autocomplete="off"></label></div>
+      <div class="row" style="margin-top:12px"><button id="impPlan">Importar da planilha</button><input type="file" id="impArq" accept=".json,application/json" hidden><button id="impArqB">Importar cópia de segurança</button></div>
+      <p id="impMsg" role="status" class="mut"></p>
+    </div>
     <p class="nota mut">Quem é removido sai das próximas escalas, mas continua nas semanas já montadas e no histórico.</p>
   </section>
 </main>
@@ -196,91 +204,97 @@ input[type=time]::-webkit-calendar-picker-indicator{background:url("data:image/s
   <div class="row" style="margin-top:14px;justify-content:flex-end"><button id="dFechar">Fechar</button></div>
 </dialog>
 <dialog id="cfgD" aria-labelledby="cTit">
-  <h2 id="cTit">Conectar à planilha</h2>
-  <p class="mut" style="font-size:15px">Os dados ficam numa planilha Google sua, de graça. Uma pessoa prepara a planilha uma vez (passos 1 a 4); a outra só faz o passo 5.</p>
-  <ol class="passos">
-    <li>Crie uma planilha nova no Google Planilhas.</li>
-    <li>Vá em Extensões &gt; Apps Script, apague o que estiver lá e cole o código (botão abaixo). Salve.</li>
-    <li>Escolha a função <b>configurar</b> e clique em Executar. Autorize. O código de acesso aparece no registro de execução.</li>
-    <li>Clique em Implantar &gt; Nova implantação &gt; App da Web. Executar como: Eu. Quem pode acessar: Qualquer pessoa. Copie o link que termina em /exec.</li>
-    <li>Cole aqui o link, o código de acesso e o seu nome.</li>
-  </ol>
-  <div class="row" style="margin-bottom:14px"><button id="copGs">Copiar código do Apps Script</button></div>
-  <textarea id="gsTxt" hidden readonly aria-label="Código do Apps Script"></textarea>
-  <label class="f">Link do app da Web<input type="url" id="cUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
-  <label class="f">Código de acesso<input type="text" id="cCod" autocomplete="off"></label>
-  <label class="f">Seu nome (aparece para a outra pessoa)<input type="text" id="cNome" autocomplete="name"></label>
+  <h2 id="cTit">Entrar</h2>
+  <p class="mut" style="font-size:15px">Os dados ficam num banco Supabase de vocês, protegido por e-mail e senha. Só os e-mails liberados conseguem ver e editar.</p>
+  <details id="cProj" class="cfgp">
+    <summary>Dados do projeto Supabase</summary>
+    <div id="cPrim">
+      <ol class="passos">
+        <li>Crie uma conta grátis em supabase.com e um projeto novo.</li>
+        <li>No projeto, abra <b>SQL Editor</b>, cole o código (botão abaixo), troque os dois e-mails e nomes no final e clique em <b>Run</b>.</li>
+        <li>Em <b>Authentication &gt; Users &gt; Add user</b>, crie as duas pessoas com e-mail e senha, marcando <b>Auto Confirm User</b>.</li>
+        <li>Em <b>Authentication &gt; Sign In / Providers</b>, desligue <b>Allow new users to sign up</b>.</li>
+        <li>Em <b>Project Settings &gt; API</b>, copie o <b>Project URL</b> e a chave <b>anon / publishable</b> e cole abaixo.</li>
+      </ol>
+      <div class="row" style="margin-bottom:14px"><button id="copSql">Copiar código SQL</button></div>
+      <textarea id="sqlTxt" hidden readonly aria-label="Código SQL"></textarea>
+    </div>
+    <label class="f">Endereço do projeto (Project URL)<input type="url" id="cUrl" placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
+    <label class="f">Chave pública (anon / publishable)<input type="text" id="cKey" autocomplete="off"></label>
+  </details>
+  <label class="f">E-mail<input type="email" id="cEmail" autocomplete="username"></label>
+  <label class="f">Senha<input type="password" id="cSenha" autocomplete="current-password"></label>
   <p id="cMsg" role="alert"></p>
-  <div class="row" style="justify-content:flex-end"><button id="demoB">Ver demonstração</button><button id="cFechar" hidden>Cancelar</button><button class="pri" id="cSalvar">Conectar</button></div>
+  <div class="row" style="justify-content:flex-end"><button id="demoB">Ver demonstração</button><button id="cFechar" hidden>Cancelar</button><button class="pri" id="cSalvar">Entrar</button></div>
 </dialog>
-<script type="text/plain" id="gs">// Escala 5x2: API da planilha. Cole este código em Extensões > Apps Script.
-// 1) Rode a função "configurar" uma vez (autorize) e anote o código de acesso que aparece no registro.
-// 2) Implantar > Nova implantação > App da Web: executar como "Eu", acesso "Qualquer pessoa". Copie o link.
-const COLS = ['func', 'turnos', 'escalas'];
-const ss = SpreadsheetApp.getActive();
-const props = PropertiesService.getScriptProperties();
+<script type="text/plain" id="sql">-- Escala 5x2: banco no Supabase.
+-- Cole tudo no SQL Editor do seu projeto e clique em Run.
+-- ANTES de rodar, troque os dois e-mails e nomes no fim deste arquivo pelos das duas pessoas que vão usar.
 
-function configurar() {
-  COLS.forEach(c => {
-    if (!ss.getSheetByName(c)) ss.insertSheet(c).appendRow(['id', 'dados', 'atualizado_em', 'por']);
-  });
-  if (!ss.getSheetByName('alteracoes')) ss.insertSheet('alteracoes').appendRow(['quando', 'quem', 'o_que']);
-  if (!props.getProperty('CODIGO')) props.setProperty('CODIGO', Utilities.getUuid().replace(/-/g, '').slice(0, 10));
-  Logger.log('Código de acesso do app: ' + props.getProperty('CODIGO'));
-}
+create table if not exists public.membros (
+  email text primary key,
+  nome  text not null
+);
 
-function json(o) {
-  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
-}
-const autorizado = c => !!c && c === props.getProperty('CODIGO');
-const versao = () => +(props.getProperty('VERSAO') || 0);
+create table if not exists public.registros (
+  col           text not null check (col in ('func', 'turnos', 'escalas')),
+  id            text not null,
+  dados         jsonb not null,
+  atualizado_em timestamptz not null default now(),
+  por           text,
+  primary key (col, id)
+);
 
-function doGet(e) {
-  const q = e.parameter || {};
-  if (!autorizado(q.codigo)) return json({ erro: 'codigo' });
-  if (q.acao === 'versao') return json({ versao: versao(), ultimo: JSON.parse(props.getProperty('ULTIMO') || 'null') });
-  if (q.acao === 'log') {
-    const sh = ss.getSheetByName('alteracoes'), n = sh.getLastRow(), k = Math.min(40, n - 1);
-    const v = k > 0 ? sh.getRange(n - k + 1, 1, k, 3).getValues() : [];
-    return json({ log: v.reverse().map(r => ({ quando: r[0], quem: r[1], oque: r[2] })) });
-  }
-  const d = { versao: versao() };
-  COLS.forEach(c => {
-    d[c] = {};
-    ss.getSheetByName(c).getDataRange().getValues().slice(1).forEach(r => {
-      if (r[0] && r[1]) try { d[c][String(r[0])] = JSON.parse(r[1]); } catch (err) {}
-    });
-  });
-  return json(d);
-}
+create table if not exists public.alteracoes (
+  id     bigint generated always as identity primary key,
+  quando timestamptz not null default now(),
+  quem   text,
+  o_que  text
+);
 
-function doPost(e) {
-  const b = JSON.parse(e.postData.contents);
-  if (!autorizado(b.codigo)) return json({ erro: 'codigo' });
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const agora = new Date(), quem = String(b.quem || '').slice(0, 60);
-    (b.ops || []).forEach(o => {
-      if (COLS.indexOf(o.col) < 0 || !o.id) return;
-      const sh = ss.getSheetByName(o.col);
-      const ids = sh.getRange(1, 1, sh.getLastRow(), 1).getValues().map(r => String(r[0]));
-      const i = ids.indexOf(String(o.id));
-      if (o.v == null) { if (i > 0) sh.deleteRow(i + 1); return; }
-      const linha = [String(o.id), JSON.stringify(o.v), agora, quem];
-      if (i > 0) sh.getRange(i + 1, 1, 1, 4).setValues([linha]); else sh.appendRow(linha);
-    });
-    const desc = String(b.desc || '').slice(0, 300);
-    if (desc) ss.getSheetByName('alteracoes').appendRow([agora, quem, desc]);
-    const v = versao() + 1;
-    props.setProperty('VERSAO', String(v));
-    props.setProperty('ULTIMO', JSON.stringify({ quem: quem, desc: desc, quando: agora, versao: v }));
-    return json({ ok: true, versao: v });
-  } finally {
-    lock.releaseLock();
-  }
-}
+-- só quem está na tabela membros entra
+create or replace function public.eh_membro()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.membros where lower(email) = lower(auth.jwt() ->> 'email'));
+$$;
+
+alter table public.membros    enable row level security;
+alter table public.registros  enable row level security;
+alter table public.alteracoes enable row level security;
+
+drop policy if exists "membros leem membros" on public.membros;
+create policy "membros leem membros" on public.membros for select to authenticated using (public.eh_membro());
+
+drop policy if exists "membros leem" on public.registros;
+drop policy if exists "membros criam" on public.registros;
+drop policy if exists "membros alteram" on public.registros;
+drop policy if exists "membros apagam" on public.registros;
+create policy "membros leem"    on public.registros for select to authenticated using (public.eh_membro());
+create policy "membros criam"   on public.registros for insert to authenticated with check (public.eh_membro());
+create policy "membros alteram" on public.registros for update to authenticated using (public.eh_membro()) with check (public.eh_membro());
+create policy "membros apagam"  on public.registros for delete to authenticated using (public.eh_membro());
+
+drop policy if exists "membros leem historico" on public.alteracoes;
+drop policy if exists "membros registram" on public.alteracoes;
+create policy "membros leem historico" on public.alteracoes for select to authenticated using (public.eh_membro());
+create policy "membros registram"      on public.alteracoes for insert to authenticated with check (public.eh_membro());
+
+-- avisos em tempo real
+alter table public.registros replica identity full;
+do $$ begin
+  alter publication supabase_realtime add table public.registros;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.alteracoes;
+exception when duplicate_object then null; end $$;
+
+-- ===== TROQUE AQUI pelos e-mails e nomes das duas pessoas =====
+insert into public.membros (email, nome) values
+  ('pessoa1@exemplo.com', 'Nome da pessoa 1'),
+  ('pessoa2@exemplo.com', 'Nome da pessoa 2')
+on conflict (email) do update set nome = excluded.nome;
 </script>
+<script src="vendor/supabase.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -512,39 +526,46 @@ $("csv").onclick=()=>{
     ...lista().map(([id,f])=>{const a=analisar(id);return[f.nome,f.funcao||"",...dias(id).map((c,i)=>{const t=efetivo(id,seg,i);return t?t.ini+"-"+t.fim:nomeCod(c)}),hm(a.total),hm(a.extra),saldoTxt(a.banco),saldoTxt(saldo(id)),""]})];
   baixar("escala_"+emp+"_"+iso(seg)+".csv","﻿"+linhas.map(l=>l.map(q).join(";")).join("\r\n"),"text/csv");
 };
-// sincronização com a planilha Google (Apps Script). Cópia local para abrir rápido e não perder nada sem internet.
+// sincronização com o Supabase. Cópia local para abrir rápido e não perder nada sem internet.
 const lerJ=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const gravaJ=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const K={cfg:"escala5x2:cfg",cache:"escala5x2:cache",fila:"escala5x2:fila",visto:"escala5x2:visto"};
-let demo=false,demoLog=[],cfg=lerJ(K.cfg),fila=lerJ(K.fila)||[],versao=0,enviando=false,tEnvio=null;
+const K={cfg:"escala5x2:sb",cache:"escala5x2:cache2",fila:"escala5x2:fila2",visto:"escala5x2:visto2"};
+let demo=false,demoLog=[],cfg=lerJ(K.cfg),fila=lerJ(K.fila)||[],enviando=false,tEnvio=null,sb=null,eu=null,canal=null,perdeu=false;
 function estado(t,c){const b=$("sync");b.textContent=t;b.className=c||""}
 function descrever(col,id,v){
   if(col==="escalas"){const[e,s,f]=id.split("_");return "Escala de "+((func[f]||{}).nome||"funcionário")+" ("+(EMP[e]||e)+"), semana de "+br(new Date(s+"T12:00:00"))}
   if(col==="func")return(v&&v.ativo===false?"Removeu ":"Cadastro de ")+((v||func[id]||{}).nome||"funcionário");
   return(v?"Turno ":"Removeu o turno ")+((v||turnos[id]||{}).nome||"");
 }
-async function api(p){const u=cfg.url+(cfg.url.includes("?")?"&":"?")+new URLSearchParams({codigo:cfg.codigo,...p,t:Date.now()});const j=await(await fetch(u)).json();if(j.erro)throw new Error(j.erro);return j}
-async function enviarApi(b){const j=await(await fetch(cfg.url,{method:"POST",body:JSON.stringify({codigo:cfg.codigo,quem:cfg.nome,...b})})).json();if(j.erro)throw new Error(j.erro);return j}
-const guardarCache=()=>gravaJ(K.cache,{func,turnos,escalas:esc,versao});
+function cliente(){if(!cfg||!window.supabase)return null;if(!sb)sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"escala5x2-auth"}});return sb}
+const guardarCache=()=>gravaJ(K.cache,{func,turnos,escalas:esc,eu});
+const aplicarFila=()=>fila.forEach(o=>{if(o.v==null)delete mapa[o.col]()[o.id];else mapa[o.col]()[o.id]=o.v});
+const msgErro=e=>/jwt|auth|401|403|42501|row-level|permission/i.test(String((e&&(e.message||e.code))||""))?"Sem permissão · entre de novo":"Sem internet · alterações guardadas";
 function enfileirar(col,id,v,desc){
   if(demo){demoLog.unshift({quando:new Date(),quem:"Você",oque:desc});return}
   fila=fila.filter(o=>!(o.col===col&&o.id===id));fila.push({col,id,v:v??null,desc});gravaJ(K.fila,fila);guardarCache();
   estado("Salvando…","on");clearTimeout(tEnvio);tEnvio=setTimeout(enviar,800);
 }
 async function baixarTudo(){
-  const d=await api({});func=d.func||{};turnos=d.turnos||{};esc=d.escalas||{};versao=d.versao||0;
-  fila.forEach(o=>{if(o.v==null)delete mapa[o.col]()[o.id];else mapa[o.col]()[o.id]=o.v});
-  guardarCache();carregou=true;cadastros(true);tudo();if(aba==="hist")verLog();
+  const n={func:{},turnos:{},escalas:{}};
+  for(let de=0;;de+=1000){const{data,error}=await sb.from("registros").select("col,id,dados").order("col").order("id").range(de,de+999);if(error)throw error;
+    data.forEach(r=>{if(n[r.col])n[r.col][r.id]=r.dados});if(data.length<1000)break}
+  func=n.func;turnos=n.turnos;esc=n.escalas;aplicarFila();guardarCache();carregou=true;cadastros(true);tudo();if(aba==="hist")verLog();
+}
+async function gravarOps(ops,desc){
+  const agora=new Date().toISOString(),up=ops.filter(o=>o.v!=null).map(o=>({col:o.col,id:o.id,dados:o.v,por:eu.nome,atualizado_em:agora}));
+  for(let i=0;i<up.length;i+=500){const{error}=await sb.from("registros").upsert(up.slice(i,i+500));if(error)throw error}
+  for(const o of ops.filter(o=>o.v==null)){const{error}=await sb.from("registros").delete().eq("col",o.col).eq("id",o.id);if(error)throw error}
+  if(desc){const{error}=await sb.from("alteracoes").insert({quem:eu.nome,o_que:desc.slice(0,300)});if(error)throw error}
 }
 async function enviar(){
-  if(enviando||!fila.length||!cfg)return;enviando=true;let erro=false;const lote=fila.slice();
+  if(enviando||!fila.length||!sb||!eu)return;enviando=true;let erro=false;const lote=fila.slice();
   try{const ds=[...new Set(lote.map(o=>o.desc).filter(Boolean))];
-    const r=await enviarApi({ops:lote.map(({col,id,v})=>({col,id,v})),desc:ds.slice(0,3).join("; ")+(ds.length>3?" e mais "+(ds.length-3):"")});
+    await gravarOps(lote,ds.slice(0,3).join("; ")+(ds.length>3?" e mais "+(ds.length-3):""));
     fila=fila.filter(o=>!lote.includes(o));gravaJ(K.fila,fila);
-    const outro=r.versao>versao+1;versao=r.versao;gravaJ(K.visto,versao);
-    if(outro&&!fila.length)await baixarTudo();else guardarCache();
+    if(perdeu&&!fila.length){perdeu=false;await baixarTudo()}else guardarCache();
     estado(fila.length?"Salvando…":"Sincronizado","");
-  }catch(e){erro=true;estado(e.message==="codigo"?"Código de acesso inválido":"Sem internet · alterações guardadas","bad");tEnvio=setTimeout(enviar,15000)}
+  }catch(e){erro=true;estado(msgErro(e),"bad");tEnvio=setTimeout(enviar,15000)}
   finally{enviando=false;if(!erro&&fila.length)tEnvio=setTimeout(enviar,800)}
 }
 function avisoOutro(u){
@@ -556,19 +577,32 @@ function tema(esc){document.documentElement.classList.toggle("escuro",esc);$("te
 $("tema").onclick=()=>tema(!document.documentElement.classList.contains("escuro"));
 tema(document.documentElement.classList.contains("escuro"));
 $("novoOk").onclick=()=>{$("novo").hidden=true};
+// tempo real: a outra pessoa muda, a tela atualiza e aparece o aviso
+function ouvir(){
+  if(canal)sb.removeChannel(canal);
+  canal=sb.channel("escala5x2")
+    .on("postgres_changes",{event:"*",schema:"public",table:"registros"},p=>{
+      if(fila.length||enviando){perdeu=true;return}
+      const r=p.eventType==="DELETE"?p.old:p.new;if(!r||!mapa[r.col])return;
+      if(p.eventType==="DELETE")delete mapa[r.col]()[r.id];else mapa[r.col]()[r.id]=r.dados;
+      guardarCache();tudo()})
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"alteracoes"},p=>{
+      const a=p.new;gravaJ(K.visto,Math.max(lerJ(K.visto)||0,a.id));
+      if(a.quem&&a.quem!==eu.nome)avisoOutro({quem:a.quem,desc:a.o_que,quando:a.quando});if(aba==="hist")verLog()})
+    .subscribe(st=>{if(st==="SUBSCRIBED"){perdeu=true;verificar()}else if(st==="CHANNEL_ERROR"||st==="TIMED_OUT"){perdeu=true;if(!navigator.onLine)estado("Sem internet","bad")}});
+}
 async function verificar(inicio){
-  if(demo||!cfg||enviando)return;
-  try{const r=await api({acao:"versao"}),visto=lerJ(K.visto)||0;
-    if(inicio||(r.versao!==versao&&!fila.length))await baixarTudo();
-    const u=r.ultimo;if(u&&u.versao>visto&&u.quem&&u.quem!==cfg.nome)avisoOutro(u);
-    gravaJ(K.visto,Math.max(visto,r.versao));if(fila.length)enviar();else estado("Sincronizado","")}
-  catch(e){estado(e.message==="codigo"?"Código de acesso inválido":"Sem internet","bad")}
+  if(demo||!sb||!eu||enviando)return;
+  try{if(inicio||(perdeu&&!fila.length)){perdeu=false;await baixarTudo()}
+    const{data,error}=await sb.from("alteracoes").select("id,quando,quem,o_que").order("id",{ascending:false}).limit(1);if(error)throw error;
+    const u=data[0],visto=lerJ(K.visto)||0;if(u&&u.id>visto&&u.quem&&u.quem!==eu.nome)avisoOutro({quem:u.quem,desc:u.o_que,quando:u.quando});if(u)gravaJ(K.visto,Math.max(visto,u.id));
+    if(fila.length)enviar();else estado("Sincronizado","")}
+  catch(e){estado(msgErro(e),"bad")}
 }
 async function verLog(){
-  const L=$("log");if(demo){mostrarLog(demoLog);return}if(!cfg)return;
-  try{const r=await api({acao:"log"});L.textContent="";
-    if(!r.log.length)L.append(el("p","Nenhuma alteração registrada ainda.","mut"));
-    mostrarLog(r.log)}
+  const L=$("log");if(demo){mostrarLog(demoLog);return}if(!sb||!eu)return;
+  try{const{data,error}=await sb.from("alteracoes").select("quando,quem,o_que").order("id",{ascending:false}).limit(40);if(error)throw error;
+    mostrarLog(data.map(x=>({quando:x.quando,quem:x.quem,oque:x.o_que})))}
   catch(e){L.textContent="";L.append(el("p","Não consegui carregar as alterações agora.","mut"))}
 }
 function mostrarLog(log){const L=$("log");L.textContent="";if(!log.length)L.append(el("p","Nenhuma alteração registrada ainda.","mut"));
@@ -576,30 +610,61 @@ function mostrarLog(log){const L=$("log");L.textContent="";if(!log.length)L.appe
       d.append(t,el("span",(x.quem?x.quem+": ":"")+x.oque));L.append(d)})}
 function exportar(){baixar("escala5x2_copia_"+iso(new Date())+".json",JSON.stringify({app:"escala5x2",salvoEm:new Date().toISOString(),func,turnos,escalas:esc},null,1),"application/json");aviso("Cópia salva nos Downloads")}
 $("exp").onclick=exportar;
-$("sync").onclick=()=>{estado("Verificando…","on");verificar()};
-// tela de conexão
-$("gsTxt").value=$("gs").textContent.trim();
-$("copGs").onclick=async()=>{try{await navigator.clipboard.writeText($("gsTxt").value);aviso("Código copiado")}catch(e){$("gsTxt").hidden=false;$("gsTxt").select();aviso("Selecione e copie o código")}};
-function abrirCfg(){$("cUrl").value=cfg?cfg.url:"";$("cCod").value=cfg?cfg.codigo:"";$("cNome").value=cfg?cfg.nome:"";$("cMsg").textContent="";$("cFechar").hidden=!cfg&&!demo;$("cfgD").showModal()}
-$("cfgD").addEventListener("cancel",e=>{if(!cfg&&!demo)e.preventDefault()});
+$("sync").onclick=()=>{estado("Verificando…","on");perdeu=true;verificar()};
+// importar: da planilha antiga ou de uma cópia de segurança
+async function importar(o,origem){
+  const ops=[];["func","turnos"].forEach(c=>Object.entries(o[c]||{}).forEach(([id,v])=>ops.push({col:c,id,v})));Object.entries(o.escalas||{}).forEach(([id,v])=>ops.push({col:"escalas",id,v}));
+  if(!ops.length)return aviso("Nada para importar");
+  if(demo||!sb||!eu)return aviso("Entre na sua conta antes de importar");
+  $("impMsg").textContent="Importando "+ops.length+" registros…";
+  try{await gravarOps(ops,"Importou "+ops.length+" registros "+origem);await baixarTudo();$("impMsg").textContent="Pronto: "+ops.length+" registros importados.";aviso("Importação concluída")}
+  catch(e){$("impMsg").textContent="Não consegui importar. "+msgErro(e)}
+}
+$("impArqB").onclick=()=>$("impArq").click();
+$("impArq").onchange=async()=>{const f=$("impArq").files[0];$("impArq").value="";if(!f)return;
+  try{const o=JSON.parse(await f.text());if(o.app!=="escala5x2")throw 0;importar(o,"da cópia de segurança")}catch(e){$("impMsg").textContent="Esse arquivo não é uma cópia de segurança do app."}};
+$("impPlan").onclick=async()=>{
+  const u=$("impUrl").value.trim(),c=$("impCod").value.trim();
+  if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)||!c)return $("impMsg").textContent="Cole o link /exec e o código de acesso da planilha antiga.";
+  $("impMsg").textContent="Lendo a planilha…";
+  try{const j=await(await fetch(u+(u.includes("?")?"&":"?")+new URLSearchParams({codigo:c,t:Date.now()}))).json();if(j.erro)throw 0;importar({func:j.func,turnos:j.turnos,escalas:j.escalas},"da planilha antiga")}
+  catch(e){$("impMsg").textContent="Não consegui ler a planilha. Confira o link e o código."}
+};
+// tela de entrada
+$("sqlTxt").value=$("sql").textContent.trim();
+$("copSql").onclick=async()=>{try{await navigator.clipboard.writeText($("sqlTxt").value);aviso("Código copiado")}catch(e){$("sqlTxt").hidden=false;$("sqlTxt").select();aviso("Selecione e copie o código")}};
+function abrirCfg(msg){$("cUrl").value=cfg?cfg.url:"";$("cKey").value=cfg?cfg.key:"";$("cEmail").value=eu?eu.email:"";$("cSenha").value="";$("cMsg").textContent=msg||"";
+  $("cProj").open=!cfg;$("cPrim").hidden=!!cfg;$("cFechar").hidden=!(eu||demo);$("cfgD").showModal()}
+$("cfgD").addEventListener("cancel",e=>{if(!eu&&!demo)e.preventDefault()});
 $("cFechar").onclick=()=>$("cfgD").close();
-$("trocar").onclick=abrirCfg;
+$("trocar").onclick=async()=>{try{if(sb)await sb.auth.signOut()}catch(e){}eu=null;fila=[];gravaJ(K.fila,fila);try{localStorage.removeItem(K.cache)}catch(e){}func={};turnos={};esc={};tudo();cadastros(true);infoCon();estado("Entrar","bad");abrirCfg()};
+async function quemSou(){
+  const{data:{user},error:e1}=await sb.auth.getUser();if(e1||!user)throw e1||new Error("sessao");
+  const{data,error}=await sb.from("membros").select("nome,email").ilike("email",user.email).maybeSingle();if(error)throw error;
+  if(!data)throw new Error("naomembro");return{email:user.email,nome:data.nome};
+}
 $("cSalvar").onclick=async()=>{
-  const n={url:$("cUrl").value.trim(),codigo:$("cCod").value.trim(),nome:$("cNome").value.trim()};
-  if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(n.url))return $("cMsg").textContent="Cole o link do App da Web, que começa com https://script.google.com/";
-  if(!n.codigo||!n.nome)return $("cMsg").textContent="Preencha o código de acesso e o seu nome.";
-  $("cMsg").textContent="Testando a conexão…";const velho=cfg;cfg=n;if(demo){demo=false;func={};turnos={};esc={}}
-  try{await api({acao:"versao"});gravaJ(K.cfg,cfg);$("cfgD").close();infoCon();estado("Carregando…","on");await verificar(true)}
-  catch(e){cfg=velho;$("cMsg").textContent=e.message==="codigo"?"O código de acesso não confere.":"Não consegui falar com a planilha. Confira o link e se a implantação está para \"Qualquer pessoa\"."}
+  const n={url:$("cUrl").value.trim().replace(/\/+$/,""),key:$("cKey").value.trim()},email=$("cEmail").value.trim(),senha=$("cSenha").value;
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(n.url))return $("cMsg").textContent="Cole o endereço do projeto, que termina em .supabase.co";
+  if(n.key.length<20)return $("cMsg").textContent="Cole a chave pública (anon / publishable) do projeto.";
+  if(!email||!senha)return $("cMsg").textContent="Preencha o e-mail e a senha.";
+  if(!window.supabase)return $("cMsg").textContent="Sem internet para entrar agora. Tente de novo em instantes.";
+  $("cMsg").textContent="Entrando…";
+  if(!cfg||cfg.url!==n.url||cfg.key!==n.key){sb=null;cfg=n}cliente();if(demo){demo=false;func={};turnos={};esc={}}
+  try{const{error}=await sb.auth.signInWithPassword({email,password:senha});if(error)throw error;
+    eu=await quemSou();gravaJ(K.cfg,cfg);guardarCache();$("cfgD").close();infoCon();estado("Carregando…","on");ouvir();await verificar(true)}
+  catch(e){const m=String((e&&e.message)||"");
+    if(m==="naomembro"){try{await sb.auth.signOut()}catch(x){}eu=null;$("cMsg").textContent="Este e-mail entrou, mas não está liberado no app. Inclua o e-mail na tabela membros do Supabase."}
+    else $("cMsg").textContent=/invalid login|credentials/i.test(m)?"E-mail ou senha incorretos.":/email not confirmed/i.test(m)?"Confirme o e-mail antes de entrar (ou marque Auto Confirm ao criar o usuário).":"Não consegui falar com o Supabase. Confira o endereço, a chave e a internet."}
 };
 const _k=()=>{try{return atob("bXltc2Fp").split("").reverse().join("")}catch(e){return"\u0000"}};
-const fxOn=()=>(((cfg&&cfg.nome)||"")+" "+((cfg&&cfg.email)||"")).toLowerCase().includes(_k());
+const fxOn=()=>(((eu&&eu.nome)||"")+" "+((eu&&eu.email)||"")).toLowerCase().includes(_k());
 const fxDesl=()=>{try{return localStorage.getItem("escala5x2:fx")==="0"}catch(e){return false}};
 function fx(){const pode=fxOn(),on=pode&&!fxDesl();document.body.classList.toggle("fx",on);$("fxB").hidden=!pode;$("fxB").textContent=on?"Tirar gatinhos":"Mostrar gatinhos"}
 $("fxB").onclick=()=>{try{localStorage.setItem("escala5x2:fx",fxDesl()?"1":"0")}catch(e){}fx()};
-function infoCon(){fx();$("conInfo").textContent=cfg?"Conectado como "+cfg.nome+". Cada alteração vai para a planilha e a outra pessoa é avisada.":""}
-// abre com a última cópia local enquanto busca a planilha
-const c0=lerJ(K.cache);if(c0){func=c0.func||{};turnos=c0.turnos||{};esc=c0.escalas||{};versao=c0.versao||0;fila.forEach(o=>{if(o.v==null)delete mapa[o.col]()[o.id];else mapa[o.col]()[o.id]=o.v});tudo()}
+function infoCon(){fx();$("conInfo").textContent=eu?"Conectada como "+eu.nome+" ("+eu.email+"). Cada alteração vai para o Supabase e a outra pessoa é avisada na hora.":""}
+// abre com a última cópia local enquanto busca o Supabase
+const c0=lerJ(K.cache);if(c0){func=c0.func||{};turnos=c0.turnos||{};esc=c0.escalas||{};eu=c0.eu||null;aplicarFila();tudo()}
 infoCon();
 // modo demonstração: dados de exemplo só na memória, nada é salvo
 function iniciarDemo(){
@@ -620,14 +685,24 @@ function iniciarDemo(){
   esc["lev_"+a+"_d1"].aj={4:{ini:"08:00",jorn:480,pausa:60,real:"16:00",banco:true}};
   demoLog=[{quando:new Date(Date.now()-36e5),quem:"Maria",oque:"Escala de Bruno Lima (LEVANTECH), semana de "+br(seg)},{quando:new Date(Date.now()-864e5),quem:"Joana",oque:"Turno Tarde"}];
   carregou=true;cadastros(true);tudo();infoCon();
-  $("conInfo").textContent="Modo demonstração: dados de exemplo, nada é salvo. Para usar de verdade, toque em Trocar conexão.";
+  $("conInfo").textContent="Modo demonstração: dados de exemplo, nada é salvo. Para usar de verdade, toque em Sair e entrar.";
   setTimeout(()=>avisoOutro({quem:"Maria",desc:"Escala de Bruno Lima (LEVANTECH), semana de "+br(seg),quando:new Date()}),4000);
 }
 $("demoB").onclick=iniciarDemo;
+async function iniciar(){
+  if(!cfg){estado("Entrar","bad");abrirCfg();return}
+  if(!cliente()){estado("Sem internet","bad");if(!eu)abrirCfg("Sem internet para entrar agora.");return}
+  const{data:{session}}=await sb.auth.getSession();
+  if(!session){eu=null;infoCon();estado("Entrar","bad");abrirCfg();return}
+  estado("Conectando…","on");
+  try{eu=await quemSou();guardarCache();infoCon();ouvir();await verificar(true)}
+  catch(e){const m=String((e&&e.message)||"");if(m==="naomembro"){eu=null;infoCon();abrirCfg("Este e-mail não está liberado no app.")}else estado(msgErro(e),"bad")}
+}
 if(window.DEMO||location.hash.startsWith("#demo")||new URLSearchParams(location.search).has("demo"))iniciarDemo();
-else if(cfg){estado("Conectando…","on");verificar(true)}else{estado("Sem planilha","bad");abrirCfg()}
-setInterval(()=>{if(!document.hidden)verificar()},20000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)verificar()});
+else iniciar();
+setInterval(()=>{if(!document.hidden){perdeu=true;verificar()}},120000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){perdeu=true;verificar()}});
+window.addEventListener("online",()=>{if(eu){perdeu=true;verificar()}});
 window.addEventListener("storage",e=>{if(!demo&&e.key===K.cache){const c=lerJ(K.cache);if(c){func=c.func;turnos=c.turnos;esc=c.escalas;tudo()}}});
 let pedido=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();pedido=e;$("inst").hidden=false});

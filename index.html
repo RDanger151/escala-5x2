@@ -96,12 +96,12 @@ dialog h2{font-size:24px}
 .chips button{font-size:15px;background:var(--bg);border-color:transparent}
 .chips button[aria-pressed=true]{background:var(--blk);color:var(--onb)}
 dialog h3{font-size:17px;margin:4px 0 14px}
-.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:end}
 label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mut);font-weight:600}
 input::placeholder{color:var(--mut);opacity:.6}
 label.f input,label.f select{width:100%;color:var(--ink);background:var(--bg);border-color:transparent}
 .full{grid-column:1/-1}
-#aRes{font-weight:700;margin:16px 0 4px}#aAviso{color:var(--beantx);font-size:14px;margin:0 0 10px}
+#aRes{margin:18px 0 6px;background:var(--bg);border-radius:18px;padding:12px 16px}#aRes div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:15px}#aRes div.f{border-top:1px solid var(--line);margin-top:4px;padding-top:9px;font-size:16px}#aRes div.f b{color:var(--beantx)}#aAviso{color:var(--beantx);font-size:14px;margin:0 0 10px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 #dAj{border-top:1px solid var(--line);padding-top:18px}
 #status{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--bean);color:#25301f;padding:10px 20px;border-radius:99px;font-size:15px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:6}
@@ -125,7 +125,9 @@ th{font-weight:600;color:var(--mut);font-size:12px}
 th:first-child,td:first-child{text-align:left}
 .item{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;background:var(--pan);border-radius:24px;padding:18px;margin-bottom:12px}
 .item label.f{flex:1 1 140px}.item label.f.s{flex:1 1 140px;min-width:140px}
-input[type=time]{min-width:128px}
+input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;min-height:46px;text-align:left}
+input[type=time]::-webkit-date-and-time-value{text-align:left}
+.item label.f.s input[type=time]{min-width:128px}
 input[type=time]::-webkit-calendar-picker-indicator{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f4a27' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") center/18px no-repeat;opacity:1;filter:none;cursor:pointer;width:18px;height:18px}
 :root.escuro input[type=time]::-webkit-calendar-picker-indicator{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f9a5c' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E")}
 .dur{font-weight:700;padding:12px 4px}
@@ -133,7 +135,7 @@ input[type=time]::-webkit-calendar-picker-indicator{background:url("data:image/s
 .lg{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}.lg:last-child{border:0}.lg time{color:var(--mut);white-space:nowrap;font-size:14px;flex:none}
 .cfgp{margin:14px 0}.cfgp summary{cursor:pointer;font-weight:700;margin-bottom:12px}
 .passos{padding-left:20px;font-size:15px;margin:14px 0}.passos li{margin-bottom:8px}#cfgD label.f{margin-bottom:12px}#cMsg{color:var(--beantx);font-size:14px}
-@media(max-width:560px){.top h1{flex:1 1 100%}.cob .dt,.d .dt{display:none}.hero .hd{gap:6px}#hoje{padding:8px 12px}.p{padding:16px;border-radius:24px}.dias,.cob{gap:4px}.d{min-height:84px;padding:10px 1px;border-radius:14px}.d .hi{font-size:13px}.hero{padding:20px;border-radius:24px}nav.tabs button{padding:10px 14px}}
+@media(max-width:560px){dialog{padding:20px 18px;width:94vw}.g2{gap:12px}.p header{margin-bottom:14px}.acts{margin-bottom:22px}.sec{margin:30px 0 14px}.top h1{flex:1 1 100%}.cob .dt,.d .dt{display:none}.hero .hd{gap:6px}#hoje{padding:8px 12px}.p{padding:16px;border-radius:24px}.dias,.cob{gap:4px}.d{min-height:84px;padding:10px 1px;border-radius:14px}.d .hi{font-size:13px}.hero{padding:20px;border-radius:24px}nav.tabs button{padding:10px 14px}}
 </style>
 </head>
 <body>
@@ -192,7 +194,7 @@ input[type=time]::-webkit-calendar-picker-indicator{background:url("data:image/s
     <h3>Horário deste dia</h3>
     <div class="g2">
       <label class="f">Entrada<input type="time" id="aIni"></label>
-      <label class="f">Jornada prevista (ex.: 8:24)<input type="text" id="aJorn" inputmode="numeric" autocomplete="off"></label>
+      <label class="f">Jornada (ex.: 8:24)<input type="text" id="aJorn" inputmode="numeric" autocomplete="off"></label>
       <label class="f">Intervalo (min)<input type="number" id="aPausa" min="0"></label>
       <label class="f">Saída real<input type="time" id="aReal"></label>
       <label class="f full">Se sair antes ou depois, a diferença vai para<select id="aDest"><option value="banco">Banco de horas</option><option value="pag">Hora extra paga (não entra no banco)</option></select></label>
@@ -424,7 +426,9 @@ function previa(){
   const a=lerAj();if(!a.ini||!a.jorn){$("aRes").textContent="Informe a entrada e a jornada prevista (ex.: 8:24).";$("aAviso").textContent="";return}
   $("aAviso").textContent=a.jorn<alvo.turno?"A jornada está menor que a do turno ("+hm(alvo.turno)+"). Se a pessoa saiu mais cedo, deixe a jornada em "+hm(alvo.turno)+" e preencha a Saída real.":"";
   const v={ini:a.ini,fim:a.real||saida(a.ini,a.jorn,a.pausa),pausa:a.pausa},x=Math.max(0,dur(v)-a.jorn),falta=Math.max(0,a.jorn-dur(v));
-  $("aRes").textContent="Saída prevista: "+saida(a.ini,a.jorn,a.pausa)+(x?" · "+(a.banco?"Crédito no banco: ":"Hora extra: ")+hm(x):falta?" · "+(a.banco?"Débito no banco: ":"Faltaram ")+hm(falta):"");
+  const R=$("aRes"),lin=(k,v,f)=>{const d=el("div",null,f?"f":"");d.append(el("span",k),el("b",v));R.append(d)};R.textContent="";
+  lin("Saída prevista",saida(a.ini,a.jorn,a.pausa));lin("Saída real",a.real||"igual à prevista");lin("Horas trabalhadas",hm(dur(v)));
+  lin(x?(a.banco?"Crédito no banco":"Hora extra"):falta?(a.banco?"Débito no banco":"Faltaram"):"Diferença",x?"+"+hm(x):falta?"−"+hm(falta):"nenhuma",1);
 }
 function opcoes(){
   const {id,i}=alvo,c=dias(id)[i],O=$("dOpc");O.textContent="";

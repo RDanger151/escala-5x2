@@ -85,7 +85,7 @@ async function rodar(browser) {
     igual(await A.isVisible("#fxB"), false); igual(await A.evaluate(() => document.body.classList.contains("fx")), false);
   });
   await t("cadastrar e montar a semana grava no Supabase", async () => {
-    await A.click("[data-aba=cad]"); await A.click("#addT"); await A.click("#addF"); await A.click("[data-aba=semana]"); await A.click("#padrao");
+    await A.click("[data-aba=cad]"); await A.fill("#ntNome", "Comercial"); await A.click("#addT"); await A.fill("#nfNome", "Carlos"); await A.click("#addF"); await A.click("[data-aba=semana]"); await A.click("#padrao");
     verdade(await espera(() => reg(DB, "escalas").length === 1 && reg(DB, "func").length === 1 && reg(DB, "turnos").length === 1), JSON.stringify(DB.registros.map(x => x.col)));
     verdade(await espera(async () => (await A.textContent("#sync")) === "Sincronizado"));
     igual(reg(DB, "escalas")[0].por, "Ana");
@@ -139,7 +139,7 @@ async function rodar(browser) {
     const e = reg(DB, "escalas")[0].dados; igual(e.aj[3].real, "18:00"); igual(e.dias[2], "folga", "não pode perder a folga que a Bia marcou");
   });
   await t("remover turno apaga no Supabase", async () => {
-    await A.click("[data-aba=cad]"); await A.click("#addT");
+    await A.click("[data-aba=cad]"); await A.fill("#ntNome", "Noite"); await A.click("#addT");
     verdade(await espera(() => reg(DB, "turnos").length === 2));
     const rm = A.locator("#turnos .item").nth(1).locator("button:has-text('Remover')"); await rm.click();
     await A.locator("#turnos .item").nth(1).locator("button:has-text('Confirmar remoção')").click();

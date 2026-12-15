@@ -170,9 +170,11 @@ input[type=time]::-webkit-calendar-picker-indicator{background:url("data:image/s
   </section>
   <section id="pCad" hidden>
     <h2 class="sec">Funcionários</h2>
-    <div id="funcs"></div><button id="addF">Adicionar funcionário</button>
+    <div id="funcs"></div>
+    <div class="item novo"><label class="f">Nome<input type="text" id="nfNome" autocomplete="off" placeholder="Nome do funcionário"></label><label class="f">Função<input type="text" id="nfFun" autocomplete="off" placeholder="Ex.: Mecânico"></label><button class="pri" id="addF">Adicionar funcionário</button></div>
     <h2 class="sec">Turnos <span class="mut" style="font-size:15px;font-weight:500">valem para as duas empresas</span></h2>
-    <div id="turnos"></div><button id="addT">Adicionar turno</button>
+    <div id="turnos"></div>
+    <div class="item novo"><label class="f">Nome<input type="text" id="ntNome" autocomplete="off" placeholder="Ex.: Comercial"></label><label class="f s">Início<input type="time" id="ntIni" value="08:00"></label><label class="f s">Fim<input type="time" id="ntFim" value="17:00"></label><label class="f s">Intervalo (min)<input type="number" id="ntPausa" min="0" value="60"></label><button class="pri" id="addT">Adicionar turno</button></div>
     <h2 class="sec">Conta</h2>
     <p class="mut" id="conInfo"></p>
     <div class="row"><button id="trocar">Sair</button><button id="exp">Salvar cópia de segurança</button></div>
@@ -349,7 +351,7 @@ function saldo(id){
 }
 const temEscala=(id,s)=>dias(id,s).some(Boolean);
 const porNome=(a,b)=>(a[1].nome||"").localeCompare(b[1].nome||"");
-const lista=(s=seg)=>Object.entries(func).filter(([id,f])=>f.empresa===emp&&(f.ativo!==false||temEscala(id,s))).sort(porNome);
+const lista=(s=seg)=>Object.entries(func).filter(([id,f])=>f.empresa===emp&&(f.ativo!==false||(temEscala(id,s)&&iso(soma(s,6))<iso(new Date())))).sort(porNome);
 const ativos=()=>lista().filter(([,f])=>f.ativo!==false);
 const nomeCod=c=>FIXOS[c]||(turnos[c]?turnos[c].nome:"");
 function aviso(t){const s=$("status");s.textContent=t;s.classList.toggle("on",!!t);clearTimeout(tmr);if(t)tmr=setTimeout(()=>s.classList.remove("on"),3200)}
@@ -518,8 +520,11 @@ document.querySelectorAll("[data-emp]").forEach(b=>b.onclick=()=>{emp=b.dataset.
 $("ant").onclick=()=>{seg=soma(seg,-7);$("texto").hidden=true;semana()};
 $("prox").onclick=()=>{seg=soma(seg,7);$("texto").hidden=true;semana()};
 $("hoje").onclick=()=>{seg=inicio();$("texto").hidden=true;semana()};
-$("addF").onclick=()=>salvar("func",novoId(),{empresa:emp,nome:"Novo funcionário",funcao:""});
-$("addT").onclick=()=>salvar("turnos",novoId(),{nome:"Novo turno",ini:"08:00",fim:"17:00",pausa:60});
+$("addF").onclick=()=>{const n=$("nfNome").value.trim();if(!n){aviso("Escreva o nome do funcionário");$("nfNome").focus();return}
+  salvar("func",novoId(),{empresa:emp,nome:n,funcao:$("nfFun").value.trim()});$("nfNome").value="";$("nfFun").value="";aviso(n+" foi adicionado");cadastros(true)};
+$("addT").onclick=()=>{const n=$("ntNome").value.trim(),i=$("ntIni").value,f=$("ntFim").value;
+  if(!n){aviso("Escreva o nome do turno");$("ntNome").focus();return}if(!i||!f)return aviso("Preencha o início e o fim do turno");
+  salvar("turnos",novoId(),{nome:n,ini:i,fim:f,pausa:Math.min(600,Math.max(0,+$("ntPausa").value||0))});$("ntNome").value="";aviso("Turno "+n+" adicionado");cadastros(true)};
 $("padrao").onclick=()=>{
   const t=Object.keys(turnos)[0];if(!t)return aviso("Cadastre um turno primeiro.");
   const base=turnos.integral?"integral":t;let n=0;

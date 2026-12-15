@@ -110,9 +110,42 @@ async function fluxo(browser, nome, viewport, escuro) {
     verdade((await celula(p, 0, 0).getAttribute("aria-label")).includes("08:00 às 17:00"), "semana passada devia manter 08:00");
     await p.click("#hoje");
   });
+  await t(nome + ": adicionar funcionário só com nome, pelo formulário", async () => {
+    await p.click("[data-aba=cad]");
+    const antes = await p.locator("#funcs .item").count();
+    await p.click("#addF");
+    igual(await p.locator("#funcs .item").count(), antes, "sem nome não pode adicionar");
+    verdade((await p.textContent("#status")).includes("nome"));
+    await p.fill("#nfNome", "Davi Teste"); await p.fill("#nfFun", "Ajudante"); await p.click("#addF");
+    igual(await p.locator("#funcs .item").count(), antes + 1);
+    igual(await p.inputValue("#nfNome"), "");
+    await p.click("#addT");
+    igual(await p.locator("#turnos .item").count(), 3, "turno sem nome não pode entrar");
+    await p.fill("#ntNome", "Noite"); await p.fill("#ntIni", "22:00"); await p.fill("#ntFim", "06:00"); await p.click("#addT");
+    igual(await p.locator("#turnos .item").count(), 4);
+    verdade((await p.locator("#turnos .item").nth(3).textContent()).includes("7h"));
+    await p.click("[data-aba=semana]");
+    igual(await p.locator(".p").count(), 4);
+  });
+  await t(nome + ": funcionário removido sai da semana atual, mas fica nas semanas passadas", async () => {
+    await p.click("[data-aba=cad]");
+    const remover = async nomeF => {
+      const i = await p.$$eval("#funcs .item", (its, n) => its.findIndex(e => e.querySelector("input").value === n), nomeF);
+      verdade(i >= 0, "não achei " + nomeF);
+      await p.locator("#funcs .item").nth(i).locator("button:has-text('Remover')").click();
+      await p.locator("#funcs button:has-text('Confirmar remoção')").click();
+    };
+    await remover("Davi Teste"); await remover("Bruno Lima");
+    await p.click("[data-aba=semana]");
+    igual(await p.locator(".p").count(), 2, "Bruno e Davi saem da semana atual");
+    await p.click("#prox"); igual(await p.locator(".p").count(), 2); await p.click("#hoje");
+    await p.click("#ant");
+    verdade((await p.locator("#pessoas").textContent()).includes("Bruno Lima"), "Bruno continua na semana passada");
+    await p.click("#hoje");
+  });
   await t(nome + ": histórico mostra banco e semanas", async () => {
     await p.click("[data-aba=hist]");
-    verdade(await p.locator("#bk div").count() >= 3);
+    verdade(await p.locator("#bk div").count() >= 2);
     verdade(await p.locator("#hist article").count() >= 2);
     await p.click("[data-aba=semana]");
   });

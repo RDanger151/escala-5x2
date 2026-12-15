@@ -50,6 +50,14 @@ drop policy if exists "membros registram" on public.alteracoes;
 create policy "membros leem historico" on public.alteracoes for select to authenticated using (public.eh_membro());
 create policy "membros registram"      on public.alteracoes for insert to authenticated with check (public.eh_membro());
 
+-- libera as tabelas para quem entrou (projetos novos do Supabase não liberam sozinhos)
+grant usage on schema public to authenticated;
+grant select on public.membros to authenticated;
+grant select, insert, update, delete on public.registros to authenticated;
+grant select, insert on public.alteracoes to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on function public.eh_membro() to authenticated;
+
 -- avisos em tempo real
 alter table public.registros replica identity full;
 do $$ begin
@@ -64,3 +72,6 @@ insert into public.membros (email, nome) values
   ('pessoa1@exemplo.com', 'Nome da pessoa 1'),
   ('pessoa2@exemplo.com', 'Nome da pessoa 2')
 on conflict (email) do update set nome = excluded.nome;
+
+-- avisa o Supabase das tabelas novas
+notify pgrst, 'reload schema';

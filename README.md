@@ -8,10 +8,10 @@ App de escala semanal 5x2: quem folga em cada dia, entrada e saída, hora extra,
 ## Preparar o banco (uma vez só)
 
 1. Crie uma conta grátis em [supabase.com](https://supabase.com) e um projeto novo.
-2. No projeto, abra **SQL Editor**, cole o conteúdo de [`supabase/configurar.sql`](supabase/configurar.sql) (o app também tem um botão para copiá-lo), troque os dois e-mails e nomes no final e clique em **Run**.
+2. No projeto, abra **SQL Editor**, cole o conteúdo de [`supabase/configurar.sql`](supabase/configurar.sql) (o app também tem um botão para copiá-lo), troque os dois e-mails e nomes no final e clique em **Run** (cada e-mail uma vez só; repetido dá erro e nada é criado). O aviso de "destructive operations" é normal, e o código pode ser rodado de novo sem apagar dados.
 3. Em **Authentication > Users > Add user**, crie as duas pessoas com e-mail e senha, marcando **Auto Confirm User**.
 4. Em **Authentication > Sign In / Providers**, desligue **Allow new users to sign up**.
-5. Em **Project Settings > API**, copie o **Project URL** e a chave **anon / publishable**. No app, cole os dois, depois o e-mail e a senha, e clique em **Entrar**.
+5. Em **Project Settings > API Keys**, copie o **Project URL** e a chave **anon / publishable**. No app, cole os dois, depois o e-mail e a senha, e clique em **Entrar**.
 
 ## Segurança
 

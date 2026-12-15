@@ -1,6 +1,7 @@
 -- Escala 5x2: banco no Supabase.
 -- Cole tudo no SQL Editor do seu projeto e clique em Run.
 -- ANTES de rodar, troque os dois e-mails e nomes no fim deste arquivo pelos das duas pessoas que vão usar.
+-- Cada e-mail só pode aparecer uma vez. Pode rodar de novo quando quiser: não apaga dados.
 
 create table if not exists public.membros (
   email text primary key,

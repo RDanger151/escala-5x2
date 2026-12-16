@@ -159,7 +159,7 @@ async function fluxo(browser, nome, viewport, escuro) {
     await p.evaluate(() => { const d = document.getElementById("maisD"); d.open = false; });
     await p.waitForTimeout(50);
     for (const aberto of [false, true]) {
-      if (aberto) await p.click("#maisD summary");
+      if (aberto) { await p.click("#maisD summary"); await p.locator("#copiar").waitFor({ state: "visible", timeout: 3000 }); }
       const a = await p.locator("#padrao").boundingBox(), c = await p.locator("#maisD summary").boundingBox();
       verdade(Math.abs(a.y - c.y) < 2 && c.x > a.x, "não está na mesma linha (" + (aberto ? "aberto" : "fechado") + ")");
       igual((await p.locator("#maisD summary").innerText()).trim(), aberto ? "Menos opções" : "Mais opções");

@@ -217,7 +217,6 @@ $("padrao").onclick=()=>{
   ativos().forEach(([id])=>{const d=dias(id),nd=d.map((c,i)=>c||(i<5?base:"folga"));if(nd.join()!==d.join()){n++;salvar("escalas",key(id),{...esc[key(id)],dias:nd})}});
   aviso(n?"Dias vazios preenchidos":"Não havia dias vazios");
 };
-$("maisD").addEventListener("toggle",()=>{$("maisM").hidden=!$("maisD").open});
 $("copiar").onclick=()=>{
   let n=0;ativos().forEach(([id])=>{const a=dias(id,soma(seg,-7)),d=dias(id),nd=d.map((c,i)=>c||(["ferias","atestado","falta"].includes(a[i])?"":a[i]));if(nd.join()!==d.join()){n++;salvar("escalas",key(id),{...esc[key(id)],dias:nd})}});
   aviso(n?"Copiado para os dias vazios":"Nada para copiar");

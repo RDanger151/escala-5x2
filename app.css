@@ -59,7 +59,7 @@ nav.tabs button[aria-pressed=true]{background:var(--blk);color:var(--onb)}
 .acts summary::-webkit-details-marker{display:none}
 @media(max-width:360px){#padrao,.acts summary{font-size:13px!important;padding:10px 8px!important;white-space:nowrap;letter-spacing:-.01em}.hero h2{flex-basis:100%}}
 @media(max-width:520px){#padrao,#maisD{flex:1 1 0;min-width:0}#padrao,.acts summary{width:100%;justify-content:center;padding:10px 12px;font-size:14px;line-height:1.2}}
-.acts .menu{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%;margin-top:2px}.acts .menu[hidden]{display:none}
+.acts .menu{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%;margin-top:2px}.acts .menu{display:none}.acts #maisD[open]+.menu{display:flex}
 .p{background:var(--pan);border-radius:28px;padding:22px;margin-bottom:16px}
 .p header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:18px}
 .nm strong{display:block;font-size:18px;font-weight:700}.nm span{font-size:14px}

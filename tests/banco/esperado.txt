@@ -1,0 +1,35 @@
+== anon
+ERROR:  permission denied for table registros
+ERROR:  permission denied for function eh_membro
+== ana (membro)
+ ana eh_membro | t
+ ana le registros |     1
+ carimbo  | Ana | t
+ carimbo update | Ana
+ versoes  | update | Ana | Velho
+ versoes  | delete | Ana | Novo
+ alteracao | Ana  | t
+ERROR:  new row for relation "registros" violates check constraint "registros_tamanho"
+ERROR:  permission denied for table registros_versoes
+ERROR:  permission denied for table registros_versoes
+ versoes depois do delete |     2
+ERROR:  permission denied for table membros
+ERROR:  permission denied for table membros
+ERROR:  permission denied for table alteracoes
+ alteracoes depois do delete |     1
+ ana le membros |     3
+== nao membro
+ x eh_membro | f
+ x le registros |     0
+ x le membros |     0
+ x le versoes |     0
+ERROR:  new row violates row-level security policy for table "registros"
+== carla sem e-mail confirmado (intruso que criou a conta)
+ carla eh_membro antes | f
+ carla eh_membro depois de confirmar | t
+== membro novo criado depois do usuario
+ dani ligada | dani@x.com | t
+== usuario criado depois do membro
+ eva ligada | t
+== usuario apagado
+ eva desligada | t

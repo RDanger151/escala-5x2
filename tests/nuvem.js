@@ -25,7 +25,7 @@ function falsoSupabase() {
       if (DB.semTabelas) { st = 404; body = { code: "PGRST205", message: "Could not find the table 'public.membros' in the schema cache" } }
       else if (!quem()) { st = 401; body = { message: "JWT expired" } }
       else if (tab === "membros") {
-        const e = (u.searchParams.get("email") || "").replace("ilike.", "").toLowerCase(), row = DB.membros.find(x => x.email === e);
+        const uid = (u.searchParams.get("user_id") || "").replace("eq.", ""), row = DB.membros.find(x => "u-" + x.email === uid);
         body = (h.accept || "").includes("object") ? row || null : (row ? [row] : []);
       } else if (tab === "registros") {
         if (m === "GET") body = DB.registros.map(x => ({ col: x.col, id: x.id, dados: x.dados }));
@@ -50,8 +50,6 @@ async function rodar(browser) {
   const ctxOpts = { viewport: { width: 400, height: 860 }, route: DB.rota, semRelogio: true };
   const abrir = async () => {
     const p = await nova(browser, APP, ctxOpts);
-    await p.context().route(/script\.google\.com/, route => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
-      body: JSON.stringify(new URL(route.request().url()).searchParams.get("codigo") === "certo" ? { func: { s1: { empresa: "loc", nome: "Sérgio", funcao: "Motorista" } }, turnos: { s2: { nome: "Plantão", ini: "07:00", fim: "19:00", pausa: 60 } }, escalas: {} } : { erro: "código" }) }));
     return p;
   };
   const entrar = async (p, email, senha, url = "https://abc.supabase.co") => {
@@ -128,14 +126,15 @@ async function rodar(browser) {
     const antes = DB.alteracoes.length;
     await A.locator(".d").nth(3).click(); await A.fill("#aReal", "18:00"); await A.click("#aSalvar");
     verdade(await espera(async () => (await A.textContent("#sync")).startsWith("Sem internet")), await A.textContent("#sync"));
-    igual(await A.evaluate(() => JSON.parse(localStorage.getItem("escala5x2:fila2")).length), 1);
+    const guardada = await A.evaluate(() => localStorage.getItem("escala5x2:f3"));
+    verdade(guardada && guardada.startsWith("x1:") && !guardada.includes("18:00"), "a alteração pendente devia ficar guardada e criptografada");
     await A.reload(); await A.waitForTimeout(800);
     igual(await A.locator(".p .d").nth(3).locator(".ex").textContent(), "+1h bh", "a alteração fica na tela mesmo sem internet");
     DB.fora = false;
     await A.click("#sync");
     verdade(await espera(() => DB.alteracoes.length > antes));
     verdade(await espera(async () => (await A.textContent("#sync")) === "Sincronizado"), await A.textContent("#sync"));
-    igual(await A.evaluate(() => JSON.parse(localStorage.getItem("escala5x2:fila2")).length), 0);
+    igual(await A.evaluate(() => localStorage.getItem("escala5x2:f3")), null);
     const e = reg(DB, "escalas")[0].dados; igual(e.aj[3].real, "18:00"); igual(e.dias[2], "folga", "não pode perder a folga que a Bia marcou");
   });
   await t("remover turno apaga no Supabase", async () => {
@@ -156,12 +155,11 @@ async function rodar(browser) {
     await A.setInputFiles("#impArq", { name: "x.json", mimeType: "application/json", buffer: Buffer.from('{"a":1}') });
     verdade(await espera(async () => (await A.textContent("#impMsg")).includes("não é uma cópia de segurança")));
   });
-  await t("importar da planilha antiga", async () => {
-    await A.fill("#impUrl", "https://script.google.com/macros/s/abc/exec"); await A.fill("#impCod", "errado"); await A.click("#impPlan");
-    verdade(await espera(async () => (await A.textContent("#impMsg")).includes("Não consegui ler")));
-    await A.fill("#impCod", "certo"); await A.click("#impPlan");
-    verdade(await espera(async () => (await A.textContent("#impMsg")) === "Pronto: 2 registros importados."), await A.textContent("#impMsg"));
-    verdade(DB.registros.some(x => x.id === "s1") && DB.registros.some(x => x.id === "s2"));
+  await t("cópia no aparelho fica criptografada (nada legível no navegador)", async () => {
+    const tudo = await A.evaluate(() => Object.keys(localStorage).map(k => k + "=" + localStorage.getItem(k)).join("\n"));
+    verdade(tudo.includes("escala5x2:c3=x1:"), "sem cópia criptografada");
+    for (const x of ["Carlos", "Importada", "Comercial", "folga", "18:00"]) verdade(!tudo.includes(x), "apareceu sem criptografia: " + x);
+    igual(await A.isVisible("#impPlan"), false);
   });
   await t("continua logada depois de fechar e abrir", async () => {
     await A.reload(); await A.waitForTimeout(900);
@@ -171,8 +169,17 @@ async function rodar(browser) {
   await t("sair apaga os dados guardados no aparelho", async () => {
     await A.click("[data-aba=cad]"); await A.click("#trocar");
     verdade(await espera(() => A.evaluate(() => document.getElementById("cfgD").open)), "devia voltar para a tela de entrar");
-    igual(await A.evaluate(() => localStorage.getItem("escala5x2:cache2")), null);
+    igual(await A.evaluate(() => Object.keys(localStorage).filter(k => /c3|f3|auth|uso/.test(k))), []);
     igual(await A.locator(".p").count(), 0);
+  });
+  await t("sessão expira depois de 14 dias sem abrir o app", async () => {
+    await entrar(A, "ana@x.com", "senha123");
+    verdade(await espera(async () => (await A.textContent("#sync")) === "Sincronizado"));
+    await A.evaluate(() => localStorage.setItem("escala5x2:uso", String(Date.now() - 15 * 864e5)));
+    await A.reload(); await A.waitForTimeout(900);
+    verdade(await A.evaluate(() => document.getElementById("cfgD").open), "devia pedir login de novo");
+    verdade((await A.textContent("#cMsg")).includes("14 dias"), await A.textContent("#cMsg"));
+    igual(await A.evaluate(() => localStorage.getItem("escala5x2:c3")), null);
   });
   await t("nenhum erro nas páginas", async () => { igual(A.erros, []); igual(B.erros, []); });
   await A.context().close(); await B.context().close();
@@ -190,9 +197,29 @@ async function rodar(browser) {
     for (const f of ["inter.woff2", "plus-jakarta-sans.woff2"]) verdade(fs.readFileSync(path.join(raiz, "fonts", f)).slice(0, 4).toString() === "wOF2", f);
     verdade(fs.readFileSync(path.join(raiz, ".github/workflows/instalador-windows.yml"), "utf8").includes("fonts"), "instalador sem as fontes");
   });
+  await t("segurança do código: CSP sem inline, SQL do app igual ao arquivo, CSP do instalador", async () => {
+    const h = fs.readFileSync(path.join(raiz, "index.html"), "utf8");
+    const csp = (h.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/) || [])[1] || "";
+    verdade(csp.includes("script-src 'self';") && !csp.includes("unsafe-inline") && !csp.includes("unsafe-eval"), csp);
+    verdade(/connect-src 'self' https:\/\/\*\.supabase\.co wss:\/\/\*\.supabase\.co;/.test(csp), "connect-src");
+    igual((h.match(/<script(?![^>]*\bsrc=)(?![^>]*type="text\/plain")[^>]*>/g) || []), [], "script inline no HTML");
+    igual((h.match(/ style="/g) || []).length, 0, "style inline no HTML");
+    igual((h.match(/ on[a-z]+="/g) || []).length, 0, "evento inline no HTML");
+    const emb = (h.match(/<script type="text\/plain" id="sql">([\s\S]*?)<\/script>/) || [])[1].trim();
+    igual(emb === fs.readFileSync(path.join(raiz, "supabase/configurar.sql"), "utf8").trim(), true, "o SQL do app difere de supabase/configurar.sql");
+    const tc = JSON.parse(fs.readFileSync(path.join(raiz, "src-tauri/tauri.conf.json"), "utf8")).app.security.csp;
+    igual(tc.replace(" ipc: http://ipc.localhost", ""), csp, "CSP do instalador diferente");
+    const sql = fs.readFileSync(path.join(raiz, "supabase/configurar.sql"), "utf8");
+    for (const x of ["set search_path = ''", "revoke execute on function public.eh_membro() from public, anon", "user_id = (select auth.uid())", "create trigger registros_autor", "create trigger registros_versao", "registros_tamanho", "revoke all on public.membros"]) verdade(sql.includes(x), "SQL sem: " + x);
+    const js = fs.readFileSync(path.join(raiz, "app.js"), "utf8");
+    verdade(!/innerHTML|eval\(|new Function|\.ilike\(|script\.google/.test(js), "código perigoso ou antigo em app.js");
+    verdade(fs.existsSync(path.join(raiz, "src-tauri/Cargo.lock")) && fs.existsSync(path.join(raiz, "package-lock.json")), "faltam lockfiles");
+    for (const w of ["instalador-windows.yml", "testes.yml"]) { const y = fs.readFileSync(path.join(raiz, ".github/workflows", w), "utf8");
+      igual((y.match(/uses: [^@\s]+@(?![0-9a-f]{40}\b)\S+/g) || []), [], w + ": action sem SHA"); }
+  });
   await t("versão do cache do app trocada (sw.js) e arquivos do app listados", async () => {
     const sw = fs.readFileSync(path.join(raiz, "sw.js"), "utf8");
-    for (const f of ["index.html", "manifest.webmanifest", "vendor/supabase.js", "fonts/inter.woff2", "fonts/plus-jakarta-sans.woff2"]) verdade(sw.includes(f) || sw.includes("./" + f), "sw.js sem " + f);
+    for (const f of ["index.html", "app.js", "app.css", "tema.js", "manifest.webmanifest", "vendor/supabase.js", "fonts/inter.woff2", "fonts/plus-jakarta-sans.woff2"]) verdade(sw.includes(f) || sw.includes("./" + f), "sw.js sem " + f);
   });
 }
 module.exports = { rodar };

@@ -3,7 +3,18 @@
 const path = require("path");
 let pw; try { pw = require("playwright"); } catch (e) { pw = require("playwright-core"); }
 const { chromium } = pw;
-const APP = "file://" + path.resolve(__dirname, "..", "index.html");
+// servidor local simples, para o app rodar como no site (a política de segurança CSP vale de verdade)
+const http = require("http"), fs = require("fs");
+const RAIZ = path.resolve(__dirname, "..");
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".woff2": "font/woff2", ".sql": "text/plain" };
+const PORTA = 47000 + (process.pid % 2000);
+const servidor = http.createServer((req, res) => {
+  const f = path.join(RAIZ, decodeURIComponent(new URL(req.url, "http://x").pathname));
+  if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { "content-type": TIPOS[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
+}).listen(PORTA, "127.0.0.1");
+servidor.unref();
+const APP = "http://127.0.0.1:" + PORTA + "/index.html";
 const HOJE = new Date("2026-12-18T12:00:00-03:00"); // relógio fixo dos testes (sexta, 18/12/2026)
 
 let ok = 0, falhas = [];

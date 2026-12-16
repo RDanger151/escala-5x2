@@ -184,9 +184,15 @@ async function rodar(browser) {
     const achou = ver(raiz).filter(f => !/\.(png|ico|icns|jpg)$/.test(f) && /iasm[yi]m/i.test(fs.readFileSync(f, "utf8")));
     igual(achou.map(f => path.relative(raiz, f)), []);
   });
+  await t("fontes embutidas (funciona sem internet) e sem Google Fonts", async () => {
+    const h = fs.readFileSync(path.join(raiz, "index.html"), "utf8");
+    verdade(!/fonts\.googleapis|fonts\.gstatic/.test(h), "ainda depende do Google Fonts");
+    for (const f of ["inter.woff2", "plus-jakarta-sans.woff2"]) verdade(fs.readFileSync(path.join(raiz, "fonts", f)).slice(0, 4).toString() === "wOF2", f);
+    verdade(fs.readFileSync(path.join(raiz, ".github/workflows/instalador-windows.yml"), "utf8").includes("fonts"), "instalador sem as fontes");
+  });
   await t("versão do cache do app trocada (sw.js) e arquivos do app listados", async () => {
     const sw = fs.readFileSync(path.join(raiz, "sw.js"), "utf8");
-    for (const f of ["index.html", "manifest.webmanifest", "vendor/supabase.js"]) verdade(sw.includes(f) || sw.includes("./" + f), "sw.js sem " + f);
+    for (const f of ["index.html", "manifest.webmanifest", "vendor/supabase.js", "fonts/inter.woff2", "fonts/plus-jakarta-sans.woff2"]) verdade(sw.includes(f) || sw.includes("./" + f), "sw.js sem " + f);
   });
 }
 module.exports = { rodar };

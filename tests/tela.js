@@ -178,6 +178,13 @@ async function fluxo(browser, nome, viewport, escuro) {
     await p.click("#tema");
     verdade(!(await p.evaluate(() => document.documentElement.classList.contains("escuro"))));
   });
+  await t(nome + ": fontes carregadas (títulos Plus Jakarta Sans, texto Inter)", async () => {
+    const r = await p.evaluate(async () => { await document.fonts.ready; const g = s => getComputedStyle(document.querySelector(s));
+      return { fontes: [...document.fonts].filter(f => f.status === "loaded").map(f => f.family).sort(), h: g("#semana").fontFamily, nome: g(".nm strong").fontFamily, corpo: g("body").fontFamily, sub: [g(".nm span").fontWeight, g(".nm span").letterSpacing] }; });
+    igual(r.fontes, ["Inter", "Plus Jakarta Sans"]);
+    verdade(r.h.startsWith('"Plus Jakarta Sans"') && r.nome.startsWith('"Plus Jakarta Sans"') && r.corpo.startsWith("Inter"), JSON.stringify(r));
+    igual(r.sub[0], "500");
+  });
   await t(nome + ": textos legíveis (contraste mínimo 4,5)", async () => {
     const ruins = await p.evaluate(() => {
       const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);

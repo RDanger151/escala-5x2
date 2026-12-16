@@ -1,6 +1,6 @@
 // Guarda o app para abrir rápido e sem internet. Os dados vêm do Supabase, que não passa por aqui.
-const CACHE = "escala5x2-v25";
-const APP = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/favicon.png", "vendor/supabase.js"];
+const CACHE = "escala5x2-v26";
+const APP = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/favicon.png", "vendor/supabase.js", "fonts/inter.woff2", "fonts/plus-jakarta-sans.woff2"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));

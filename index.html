@@ -13,16 +13,22 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Escala 5x2">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:"Inter";src:url(fonts/inter.woff2) format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:"Plus Jakarta Sans";src:url(fonts/plus-jakarta-sans.woff2) format("woff2");font-weight:500 800;font-style:normal;font-display:swap}
 :root{color-scheme:light;--bg:#f8f4ec;--pan:#fffdf9;--hero:#f1e8da;--ink:#161c12;--mut:#3a4f30;--line:#e2dccf;--blk:#2f4a27;--onb:#fffdf9;--sand:#eaf1dc;--linho:#f3e6d2;--bean:#dca878;--beantx:#2f4a27;--sage:#a9c99a;--dash:#b9b09f;--fx:#a9c99a;--fxop:.22;--sh:0 2px 6px #2a200c33,0 16px 36px #2a200c4d;--shs:0 2px 5px #2a200c3d,0 6px 16px #2a200c33}
 :root.escuro{color-scheme:dark;--sh:inset 0 1px 0 #ffffff12,0 2px 6px #00000080,0 18px 40px #000000a6;--shs:inset 0 1px 0 #ffffff12,0 2px 4px #00000066,0 6px 14px #00000059;--fx:#b9a888;--fxop:.12;--bg:#121a10;--pan:#1b2617;--hero:#22301d;--ink:#f1f4ea;--mut:#c9d6bb;--line:#33422d;--blk:#b5d3a3;--onb:#132010;--sand:#2a3d22;--linho:#33301f;--beantx:#d7e8c4;--dash:#56664c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 "Manrope",system-ui,sans-serif;overflow-x:clip;padding-bottom:120px}
-h1,h2,h3{line-height:1.1;margin:0;font-weight:600;font-family:"Fraunces",Georgia,serif;letter-spacing:-.01em}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 "Inter",system-ui,sans-serif;overflow-x:clip;padding-bottom:120px}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+/* títulos: Plus Jakarta Sans; subtítulos dos cards: Inter Medium espaçada; o resto: Inter Regular */
+h1,h2,h3,.nm strong,.hr b,.bk b{font-family:"Plus Jakarta Sans","Inter",system-ui,sans-serif;letter-spacing:-.025em}
+.nm span,.hr span,.bk span,label.f,.d .dn,.cob div,#regra,th,.sec .mut{font-family:"Inter",system-ui,sans-serif;font-weight:500;letter-spacing:.05em}
+label.f input,label.f select{letter-spacing:normal;font-weight:400}
 .w{max-width:880px;margin:auto;padding-left:max(20px,4vw);padding-right:max(20px,4vw)}
 .mut{color:var(--mut)}
 button,select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--pan);border:1px solid var(--line);border-radius:999px;min-height:46px;padding:10px 18px}
@@ -69,13 +75,13 @@ nav.tabs button[aria-pressed=true]{background:var(--blk);color:var(--onb)}
 .acts details[open] summary::after{transform:translateY(2px) rotate(-135deg)}
 .acts summary .fe,.acts details[open] summary .ab{display:none}.acts details[open] summary .fe{display:inline}
 .acts summary::-webkit-details-marker{display:none}
-@media(max-width:360px){#padrao,.acts summary{font-size:13px!important;padding:10px 8px!important}.hero h2{flex-basis:100%}}
+@media(max-width:360px){#padrao,.acts summary{font-size:13px!important;padding:10px 8px!important;white-space:nowrap;letter-spacing:-.01em}.hero h2{flex-basis:100%}}
 @media(max-width:520px){#padrao,#maisD{flex:1 1 0;min-width:0}#padrao,.acts summary{width:100%;justify-content:center;padding:10px 12px;font-size:14px;line-height:1.2}}
 .acts .menu{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%;margin-top:2px}.acts .menu[hidden]{display:none}
 .p{background:var(--pan);border-radius:28px;padding:22px;margin-bottom:16px}
 .p header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:18px}
 .nm strong{display:block;font-size:18px;font-weight:700}.nm span{font-size:14px}
-.hr{text-align:right;white-space:nowrap}.hr b{font-weight:800;font-size:26px;display:block;letter-spacing:-.02em;line-height:1.1}.hr span{font-size:13px}
+.hr{text-align:right;white-space:nowrap}.hr b{font-weight:800;font-size:26px;display:block;line-height:1.1}.hr span{font-size:13px}
 .hr.over b{color:var(--beantx)}
 .dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
 .d{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 2px;border-radius:18px;border:0;background:var(--bg);font-variant-numeric:tabular-nums;min-height:96px;font-weight:500}
@@ -102,7 +108,7 @@ dialog h2{font-size:24px}
 .chips button[aria-pressed=true]{background:var(--blk);color:var(--onb)}
 dialog h3{font-size:17px;margin:4px 0 14px}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:end}
-label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mut);font-weight:600}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mut);font-weight:500}
 input::placeholder{color:var(--mut);opacity:.6}
 label.f input,label.f select{width:100%;color:var(--ink);background:var(--bg);border-color:transparent}
 .full{grid-column:1/-1}
@@ -117,7 +123,7 @@ textarea{width:100%;height:160px;font:13px monospace;background:var(--pan);color
 .bk{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
 .bk div{background:var(--pan);border-radius:24px;padding:18px 20px}
 .bk div:first-child{background:var(--sand);color:var(--ink)}.bk div:first-child .mut{color:var(--mut)}
-.bk b{display:block;font-size:28px;font-weight:800;letter-spacing:-.02em;margin:4px 0}.bk .neg b{color:var(--beantx)}
+.bk b{display:block;font-size:28px;font-weight:800;margin:4px 0}.bk .neg b{color:var(--beantx)}
 .hw{background:var(--pan);border-radius:28px;padding:20px 22px;margin-bottom:14px}
 .hw header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 .hw h3{font-size:17px}
@@ -177,7 +183,7 @@ input[type=time]::-webkit-calendar-picker-indicator{background:url("data:image/s
     <h2 class="sec">Funcionários</h2>
     <div id="funcs"></div>
     <div class="item novo"><label class="f">Nome<input type="text" id="nfNome" autocomplete="off" placeholder="Nome do funcionário"></label><label class="f">Função<input type="text" id="nfFun" autocomplete="off" placeholder="Ex.: Mecânico"></label><button class="pri" id="addF">Adicionar funcionário</button></div>
-    <h2 class="sec">Turnos <span class="mut" style="font-size:15px;font-weight:500">valem para as duas empresas</span></h2>
+    <h2 class="sec">Turnos <span class="mut" style="font-size:14px">valem para as duas empresas</span></h2>
     <div id="turnos"></div>
     <div class="item novo"><label class="f">Nome<input type="text" id="ntNome" autocomplete="off" placeholder="Ex.: Comercial"></label><label class="f s">Início<input type="time" id="ntIni" value="08:00"></label><label class="f s">Fim<input type="time" id="ntFim" value="17:00"></label><label class="f s">Intervalo (min)<input type="number" id="ntPausa" min="0" value="60"></label><button class="pri" id="addT">Adicionar turno</button></div>
     <h2 class="sec">Conta</h2>

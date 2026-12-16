@@ -1,0 +1,3 @@
+Fontes embutidas para o app funcionar sem internet (só os caracteres latinos):
+- Inter (Rasmus Andersson) — SIL Open Font License 1.1 — https://github.com/rsms/inter
+- Plus Jakarta Sans (Tokotype) — SIL Open Font License 1.1 — https://github.com/tokotype/PlusJakartaSans

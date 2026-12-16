@@ -19,7 +19,7 @@ jobs:
         run: |
           mkdir app
           cp index.html manifest.webmanifest sw.js app/
-          cp -r icons vendor app/
+          cp -r icons vendor fonts app/
 
       - uses: dtolnay/rust-toolchain@stable
 

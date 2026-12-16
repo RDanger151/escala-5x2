@@ -151,6 +151,16 @@ async function rodar(browser) {
     verdade(await espera(async () => (await A.textContent("#impMsg")) === "Pronto: 2 registros importados."), await A.textContent("#impMsg"));
     verdade(DB.registros.some(x => x.id === "i1"));
   });
+  await t("baixar a cópia de segurança e importar esse mesmo arquivo", async () => {
+    const [d] = await Promise.all([A.waitForEvent("download", { timeout: 5000 }), A.click("#exp")]);
+    const txt = fs.readFileSync(await d.path(), "utf8"), j = JSON.parse(txt);
+    igual(j.app, "escala5x2"); verdade(j.func.i1 && Object.keys(j.escalas).length >= 2);
+    const idsAntes = DB.registros.map(x => x.col + ":" + x.id).sort().join();
+    DB.registros = DB.registros.filter(x => x.id !== "i1"); await A.evaluate(() => document.getElementById("impMsg").textContent = "");
+    await A.setInputFiles("#impArq", { name: d.suggestedFilename(), mimeType: "application/json", buffer: Buffer.from(txt) });
+    verdade(await espera(async () => /^Pronto: \d+ registros importados\.$/.test(await A.textContent("#impMsg"))), await A.textContent("#impMsg"));
+    igual(DB.registros.map(x => x.col + ":" + x.id).sort().join(), idsAntes);
+  });
   await t("arquivo que não é cópia de segurança é recusado", async () => {
     await A.setInputFiles("#impArq", { name: "x.json", mimeType: "application/json", buffer: Buffer.from('{"a":1}') });
     verdade(await espera(async () => (await A.textContent("#impMsg")).includes("não é uma cópia de segurança")));

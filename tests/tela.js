@@ -167,6 +167,27 @@ async function fluxo(browser, nome, viewport, escuro) {
     }
     await p.click("#maisD summary");
   });
+  await t(nome + ": baixar cópia de segurança e planilha", async () => {
+    await p.click("[data-aba=cad]");
+    const [d] = await Promise.all([p.waitForEvent("download", { timeout: 5000 }), p.click("#exp")]);
+    verdade(/^escala5x2_copia_\d{4}-\d{2}-\d{2}\.json$/.test(d.suggestedFilename()), d.suggestedFilename());
+    const j = JSON.parse(require("fs").readFileSync(await d.path(), "utf8"));
+    igual(j.app, "escala5x2"); verdade(Object.keys(j.func).length >= 3 && Object.keys(j.escalas).length >= 3);
+    await p.click("[data-aba=semana]"); await p.click("#maisD summary");
+    const [c] = await Promise.all([p.waitForEvent("download", { timeout: 5000 }), p.click("#csv")]);
+    verdade(c.suggestedFilename().endsWith(".csv"));
+    await p.click("#maisD summary");
+  });
+  await t(nome + ": no app do Windows a cópia é gravada pelo próprio app", async () => {
+    await p.evaluate(() => { window.__salvos = []; window.__TAURI_INTERNALS__ = { invoke: async (cmd, a) => { window.__salvos.push([cmd, a.nome, a.conteudo.length]); return "C:\\Users\\x\\Downloads\\" + a.nome; } }; });
+    await p.click("[data-aba=cad]"); await p.click("#exp");
+    await p.waitForFunction(() => window.__salvos.length === 1);
+    const r = await p.evaluate(() => window.__salvos[0]);
+    igual(r[0], "salvar_arquivo"); verdade(r[1].endsWith(".json") && r[2] > 100);
+    verdade((await p.textContent("#status")).startsWith("Salvo em C:"));
+    await p.evaluate(() => { delete window.__TAURI_INTERNALS__; });
+    await p.click("[data-aba=semana]");
+  });
   await t(nome + ": continua sem nada passando da largura", async () => {
     const r = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); verdade(r[0] <= r[1], JSON.stringify(r));
     igual(p.erros, []);

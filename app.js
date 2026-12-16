@@ -280,6 +280,13 @@ function enfileirar(col,id,v,desc){
   fila=fila.filter(o=>!(o.col===col&&o.id===id));fila.push({col,id,v:v??null,desc});guardarFila();guardarCache();
   estado("Salvando…","on");clearTimeout(tEnvio);tEnvio=setTimeout(enviar,800);
 }
+// baixa um arquivo. No app do Windows a janela não baixa sozinha, então quem grava é o próprio app (pasta Downloads).
+async function baixar(nome,data,tipo){
+  const T=window.__TAURI_INTERNALS__;
+  if(T&&T.invoke){try{const c=await T.invoke("salvar_arquivo",{nome,conteudo:data});aviso("Salvo em "+c);return true}catch(e){aviso("Não consegui salvar o arquivo: "+e);return false}}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:tipo}));a.download=nome;document.body.append(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return true;
+}
 async function baixarTudo(){
   const n={func:{},turnos:{},escalas:{}};
   for(let de=0;;de+=1000){const{data,error}=await sb.from("registros").select("col,id,dados").order("col").order("id").range(de,de+999);if(error)throw error;
@@ -342,7 +349,7 @@ async function verLog(){
 function mostrarLog(log){const L=$("log");L.textContent="";if(!log.length)L.append(el("p","Nenhuma alteração registrada ainda.","mut"));
     log.forEach(x=>{const d=el("div",null,"lg"),q=new Date(x.quando),t=el("time",q.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" "+q.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}));
       d.append(t,el("span",(x.quem?x.quem+": ":"")+x.oque));L.append(d)})}
-function exportar(){baixar("escala5x2_copia_"+iso(new Date())+".json",JSON.stringify({app:"escala5x2",salvoEm:new Date().toISOString(),func,turnos,escalas:esc},null,1),"application/json");aviso("Cópia salva nos Downloads")}
+async function exportar(){if(await baixar("escala5x2_copia_"+iso(new Date())+".json",JSON.stringify({app:"escala5x2",salvoEm:new Date().toISOString(),func,turnos,escalas:esc},null,1),"application/json")&&!window.__TAURI_INTERNALS__)aviso("Cópia salva nos Downloads")}
 $("exp").onclick=exportar;
 $("sync").onclick=()=>{estado("Verificando…","on");perdeu=true;verificar()};
 // importar: da planilha antiga ou de uma cópia de segurança

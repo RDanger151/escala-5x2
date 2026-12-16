@@ -94,7 +94,7 @@ async function fluxo(browser, nome, viewport, escuro) {
     igual(await p.locator(".d.vazio").count(), 0);
     igual(await p.locator(".p").nth(1).locator(".hr b").textContent(), "40h");
     await p.click("#prox");
-    await p.click("details:has(#copiar) summary");
+    await p.click("#maisD summary");
     await p.click("#copiar");
     igual(await p.locator(".d.vazio").count(), 0);
     await p.click("#hoje");
@@ -154,6 +154,18 @@ async function fluxo(browser, nome, viewport, escuro) {
     await p.selectOption("#emp", "loc");
     igual(await p.locator(".p").count(), 2);
     await p.selectOption("#emp", "lev");
+  });
+  await t(nome + ": Mais/Menos opções fica ao lado de Preencher semana", async () => {
+    await p.evaluate(() => { const d = document.getElementById("maisD"); d.open = false; });
+    await p.waitForTimeout(50);
+    for (const aberto of [false, true]) {
+      if (aberto) await p.click("#maisD summary");
+      const a = await p.locator("#padrao").boundingBox(), c = await p.locator("#maisD summary").boundingBox();
+      verdade(Math.abs(a.y - c.y) < 2 && c.x > a.x, "não está na mesma linha (" + (aberto ? "aberto" : "fechado") + ")");
+      igual((await p.locator("#maisD summary").innerText()).trim(), aberto ? "Menos opções" : "Mais opções");
+      igual(await p.isVisible("#copiar"), aberto);
+    }
+    await p.click("#maisD summary");
   });
   await t(nome + ": continua sem nada passando da largura", async () => {
     const r = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); verdade(r[0] <= r[1], JSON.stringify(r));

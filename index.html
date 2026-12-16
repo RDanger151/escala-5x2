@@ -52,7 +52,7 @@ nav.tabs button[aria-pressed=true]{background:var(--blk);color:var(--onb)}
 #novo span{flex:1 1 220px;font-size:15px}
 .hero{background:var(--hero);color:var(--ink);border-radius:28px;padding:24px;margin:28px 0 20px}
 .hero .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.hero h2{font-size:clamp(22px,4.5vw,32px);flex:1 1 0;white-space:nowrap}
+.hero h2{font-size:clamp(22px,4.5vw,32px);flex:1 1 auto;white-space:nowrap}
 .hero button{background:var(--pan);border:0;color:var(--ink);min-height:42px}
 #ant,#prox{width:42px;padding:0;font-size:20px}
 #regra{color:var(--mut);font-size:14px;margin:6px 0 22px}
@@ -69,7 +69,9 @@ nav.tabs button[aria-pressed=true]{background:var(--blk);color:var(--onb)}
 .acts details[open] summary::after{transform:translateY(2px) rotate(-135deg)}
 .acts summary .fe,.acts details[open] summary .ab{display:none}.acts details[open] summary .fe{display:inline}
 .acts summary::-webkit-details-marker{display:none}
-.acts .menu{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+@media(max-width:360px){#padrao,.acts summary{font-size:13px!important;padding:10px 8px!important}.hero h2{flex-basis:100%}}
+@media(max-width:520px){#padrao,#maisD{flex:1 1 0;min-width:0}#padrao,.acts summary{width:100%;justify-content:center;padding:10px 12px;font-size:14px;line-height:1.2}}
+.acts .menu{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%;margin-top:2px}.acts .menu[hidden]{display:none}
 .p{background:var(--pan);border-radius:28px;padding:22px;margin-bottom:16px}
 .p header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:18px}
 .nm strong{display:block;font-size:18px;font-weight:700}.nm span{font-size:14px}
@@ -157,7 +159,7 @@ input[type=time]::-webkit-calendar-picker-indicator{background:url("data:image/s
     </div>
     <div class="acts">
       <button class="pri" id="padrao">Preencher semana</button>
-      <details><summary><span class="ab">Mais opções</span><span class="fe">Menos opções</span></summary><div class="menu"><button id="copiar">Copiar semana anterior</button><button id="zap">Copiar para WhatsApp</button><button id="csv">Baixar planilha</button></div></details>
+      <details id="maisD"><summary><span class="ab">Mais opções</span><span class="fe">Menos opções</span></summary></details><div class="menu" id="maisM" hidden><button id="copiar">Copiar semana anterior</button><button id="zap">Copiar para WhatsApp</button><button id="csv">Baixar planilha</button></div>
     </div>
     <textarea id="texto" hidden readonly aria-label="Texto para copiar"></textarea>
     <div id="pessoas"></div>
@@ -534,6 +536,7 @@ $("padrao").onclick=()=>{
   ativos().forEach(([id])=>{const d=dias(id),nd=d.map((c,i)=>c||(i<5?base:"folga"));if(nd.join()!==d.join()){n++;salvar("escalas",key(id),{...esc[key(id)],dias:nd})}});
   aviso(n?"Dias vazios preenchidos":"Não havia dias vazios");
 };
+$("maisD").addEventListener("toggle",()=>{$("maisM").hidden=!$("maisD").open});
 $("copiar").onclick=()=>{
   let n=0;ativos().forEach(([id])=>{const a=dias(id,soma(seg,-7)),d=dias(id),nd=d.map((c,i)=>c||(["ferias","atestado","falta"].includes(a[i])?"":a[i]));if(nd.join()!==d.join()){n++;salvar("escalas",key(id),{...esc[key(id)],dias:nd})}});
   aviso(n?"Copiado para os dias vazios":"Nada para copiar");

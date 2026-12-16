@@ -64,7 +64,10 @@ nav.tabs button[aria-pressed=true]{background:var(--blk);color:var(--onb)}
 .hero h2{color:var(--ink)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:28px}
 .acts details{position:relative}
-.acts summary{list-style:none;cursor:pointer;border:1px solid var(--line);background:var(--pan);border-radius:999px;padding:10px 18px;font-weight:600;min-height:46px}
+.acts summary{list-style:none;cursor:pointer;border:1px solid var(--line);background:var(--pan);border-radius:999px;padding:10px 18px;font-weight:600;min-height:46px;display:inline-flex;align-items:center;gap:8px;width:fit-content}
+.acts summary::after{content:"";display:inline-block;flex:none;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.acts details[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+.acts summary .fe,.acts details[open] summary .ab{display:none}.acts details[open] summary .fe{display:inline}
 .acts summary::-webkit-details-marker{display:none}
 .acts .menu{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .p{background:var(--pan);border-radius:28px;padding:22px;margin-bottom:16px}
@@ -154,7 +157,7 @@ input[type=time]::-webkit-calendar-picker-indicator{background:url("data:image/s
     </div>
     <div class="acts">
       <button class="pri" id="padrao">Preencher semana</button>
-      <details><summary>Mais opções</summary><div class="menu"><button id="copiar">Copiar semana anterior</button><button id="zap">Copiar para WhatsApp</button><button id="csv">Baixar planilha</button></div></details>
+      <details><summary><span class="ab">Mais opções</span><span class="fe">Menos opções</span></summary><div class="menu"><button id="copiar">Copiar semana anterior</button><button id="zap">Copiar para WhatsApp</button><button id="csv">Baixar planilha</button></div></details>
     </div>
     <textarea id="texto" hidden readonly aria-label="Texto para copiar"></textarea>
     <div id="pessoas"></div>

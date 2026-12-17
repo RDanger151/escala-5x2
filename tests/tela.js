@@ -116,6 +116,8 @@ async function fluxo(browser, nome, viewport, escuro) {
     await p.click("#addF");
     igual(await p.locator("#funcs .item").count(), antes, "sem nome não pode adicionar");
     verdade((await p.textContent("#status")).includes("nome"));
+    verdade((await p.locator("#nfNome").boundingBox()).y < (await p.locator("#funcs .item").first().boundingBox()).y, "formulário de funcionário devia ficar acima da lista");
+    verdade((await p.locator("#ntNome").boundingBox()).y < (await p.locator("#turnos .item").first().boundingBox()).y, "formulário de turno devia ficar acima da lista");
     await p.fill("#nfNome", "Davi Teste"); await p.fill("#nfFun", "Ajudante"); await p.click("#addF");
     igual(await p.locator("#funcs .item").count(), antes + 1);
     igual(await p.inputValue("#nfNome"), "");
